@@ -58,7 +58,7 @@ export function toApiError(error: unknown) {
   const serverMessage = cleanServerMessage(error.response.data)
   const url = error.config?.url ?? ''
 
-  if (status === 400) {
+  if (status === 400 || status === 409 || status === 422) {
     return new ApiError('bad_request', serverMessage ?? 'Dữ liệu gửi lên không hợp lệ.', status)
   }
   if (status === 401) {

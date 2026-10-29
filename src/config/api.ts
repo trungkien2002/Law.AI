@@ -1,7 +1,7 @@
 export type AuthMode = 'cookie' | 'bearer'
 export type HistoryMode = 'local' | 'api'
 
-const FALLBACK_BASE_URL = 'http://localhost:8000/api'
+const FALLBACK_BASE_URL = '/api'
 const OVERRIDE_KEY = 'legalai.api.baseUrl'
 
 function flag(value: string | undefined, fallback = false) {
@@ -23,6 +23,7 @@ export function parseHttpUrl(value: string): string | null {
 
 function normalizeBaseUrl(value: string | undefined) {
   if (!value) return FALLBACK_BASE_URL
+  if (value === '/api') return '/api'
   return parseHttpUrl(value) ?? FALLBACK_BASE_URL
 }
 
@@ -43,6 +44,7 @@ const authMode: AuthMode = import.meta.env.VITE_AUTH_MODE === 'bearer' ? 'bearer
 export const apiConfig = {
   defaultBaseUrl: normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL),
   useMock,
+  allowBaseUrlOverride: !import.meta.env.PROD || useMock,
   timeout: timeoutMs(import.meta.env.VITE_API_TIMEOUT),
   authMode,
   requireAuth: flag(import.meta.env.VITE_REQUIRE_AUTH),
@@ -65,6 +67,8 @@ export const apiConfig = {
 }
 
 export function getApiBaseUrl() {
+  // ASVS 13.2.4: production sessions must only go to the configured API.
+  if (import.meta.env.PROD && !apiConfig.useMock) return apiConfig.defaultBaseUrl
   try {
     const override = localStorage.getItem(OVERRIDE_KEY)
     if (override) return parseHttpUrl(override) ?? apiConfig.defaultBaseUrl
@@ -75,6 +79,7 @@ export function getApiBaseUrl() {
 }
 
 export function setApiBaseUrlOverride(value: string | null) {
+  if (import.meta.env.PROD && !apiConfig.useMock) return null
   if (!value) {
     localStorage.removeItem(OVERRIDE_KEY)
     return apiConfig.defaultBaseUrl

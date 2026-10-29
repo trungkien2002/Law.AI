@@ -27,8 +27,8 @@ async function submit() {
     formError.value = 'Email chưa đúng định dạng.'
     return
   }
-  if (password.value.length < 8) {
-    formError.value = 'Mật khẩu cần ít nhất 8 ký tự.'
+  if (password.value.length < 15 || password.value.length > 128) {
+    formError.value = 'Mật khẩu cần từ 15 đến 128 ký tự.'
     return
   }
   if (password.value !== confirmPassword.value) {
@@ -47,7 +47,7 @@ async function submit() {
 <template>
   <AuthLayout>
     <h1 class="text-2xl font-semibold">Tạo tài khoản</h1>
-    <p class="mt-2 text-sm leading-6 text-ink-muted">Đăng ký được gửi tới backend. Nếu máy chủ không hỗ trợ, ứng dụng sẽ báo rõ.</p>
+    <p class="mt-2 text-sm leading-6 text-ink-muted">Tạo tài khoản riêng để xem lại hội thoại trên các thiết bị. Câu hỏi và câu trả lời được lưu trên máy chủ phục vụ thử nghiệm của nhóm.</p>
     <p v-if="apiConfig.useMock" class="mt-3 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
       Chế độ demo tạo phiên cục bộ. Mật khẩu không được lưu.
     </p>
@@ -63,7 +63,7 @@ async function submit() {
       <div>
         <label class="mb-1.5 block text-sm font-medium" for="register-password">Mật khẩu</label>
         <div class="relative">
-          <input id="register-password" v-model="password" class="field pr-12" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" placeholder="Ít nhất 8 ký tự" required />
+          <input id="register-password" v-model="password" class="field pr-12" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" minlength="15" maxlength="128" placeholder="Ít nhất 15 ký tự" required />
           <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-ink-muted" :aria-pressed="showPassword" :aria-label="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'" @click="showPassword = !showPassword">
             <EyeOff v-if="showPassword" :size="16" aria-hidden="true" />
             <Eye v-else :size="16" aria-hidden="true" />

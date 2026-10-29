@@ -11,3 +11,14 @@ node_modules/.tmp
 !.env.example
 !.env.production
 .vercel
+backend/.venv/
+backend/.cache/
+backend/.tools/
+backend/data/
+backend/logs/
+backend/.env
+backend/.pytest_cache/
+__pycache__/
+*.pyc
+output/
+.playwright-cli/

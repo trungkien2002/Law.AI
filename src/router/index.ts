@@ -48,13 +48,11 @@ router.beforeEach(async (to) => {
   if (mustWait) await auth.restore()
   else void auth.restore()
 
-  const history = useConversationStore()
-  await history.ensureLoaded()
-
   if (apiConfig.requireAuth && to.meta.requiresAuth && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guest && auth.isAuthenticated) return { name: 'chat' }
+  if (auth.isAuthenticated || !apiConfig.requireAuth) await useConversationStore().ensureLoaded()
   return true
 })
 

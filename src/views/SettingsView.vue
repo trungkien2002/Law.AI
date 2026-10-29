@@ -31,6 +31,29 @@ const confirmImport = ref(false)
 const themeReady = ref(false)
 const busy = ref(false)
 const actionError = ref('')
+const currentPassword = ref('')
+const nextPassword = ref('')
+const passwordBusy = ref(false)
+const passwordNotice = ref('')
+
+async function updatePassword() {
+  passwordNotice.value = ''
+  if (nextPassword.value.length < 15 || nextPassword.value.length > 128) {
+    passwordNotice.value = 'Mật khẩu mới cần từ 15 đến 128 ký tự.'
+    return
+  }
+  passwordBusy.value = true
+  try {
+    await auth.changePassword(currentPassword.value, nextPassword.value)
+    currentPassword.value = ''
+    nextPassword.value = ''
+    passwordNotice.value = 'Đã đổi mật khẩu và đăng xuất các phiên khác.'
+  } catch (error) {
+    passwordNotice.value = isApiError(error) ? error.message : 'Không đổi được mật khẩu.'
+  } finally {
+    passwordBusy.value = false
+  }
+}
 
 const orderedVoices = computed(() => [...voices.value].sort((a, b) => {
   const av = a.lang.toLowerCase().startsWith('vi') ? 0 : 1
@@ -124,8 +147,16 @@ function importGuest() {
         <div v-if="auth.user" class="mt-3 text-sm leading-6">
           <p>{{ auth.user.name }}</p>
           <p class="text-ink-muted">{{ auth.user.email }}</p>
-          <p class="mt-2 text-ink-muted">Ứng dụng hiển thị hồ sơ do máy chủ trả về. Chưa có API cập nhật hồ sơ nên không có ô sửa tên giả.</p>
+          <p class="mt-2 text-ink-muted">Hội thoại được lưu riêng theo tài khoản trên máy chủ.</p>
           <AppButton class="mt-3" variant="secondary" @click="logout">Đăng xuất</AppButton>
+          <form v-if="!apiConfig.useMock" class="mt-4 space-y-3" @submit.prevent="updatePassword">
+            <label class="block" for="current-password">Mật khẩu hiện tại</label>
+            <input id="current-password" v-model="currentPassword" class="field" type="password" autocomplete="current-password" maxlength="128" required />
+            <label class="block" for="new-password">Mật khẩu mới</label>
+            <input id="new-password" v-model="nextPassword" class="field" type="password" autocomplete="new-password" minlength="15" maxlength="128" required />
+            <AppButton type="submit" variant="secondary" :loading="passwordBusy">Đổi mật khẩu</AppButton>
+            <p v-if="passwordNotice" role="status">{{ passwordNotice }}</p>
+          </form>
         </div>
         <div v-else class="mt-3 text-sm leading-6 text-ink-muted">
           <p>Bạn đang dùng với tư cách khách. Hội thoại khách được lưu riêng trên thiết bị này.</p>
@@ -179,7 +210,7 @@ function importGuest() {
 
       <section id="conversations" class="rounded-2xl border border-line bg-surface p-4">
         <h3 class="font-semibold">Hội thoại</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-muted">Ứng dụng luôn hỏi xác nhận trước khi xóa. Lịch sử đang dùng chế độ {{ apiConfig.historyMode === 'api' ? 'máy chủ' : 'thiết bị này' }}.</p>
+        <p class="mt-2 text-sm leading-6 text-ink-muted">Lịch sử được lưu {{ apiConfig.historyMode === 'api' ? 'trên máy chủ theo tài khoản. Xóa hội thoại chỉ ẩn khỏi danh sách; bản lưu vẫn được giữ cho đợt thử nghiệm.' : 'trên thiết bị này.' }}</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <AppButton variant="danger" :disabled="!conversation.conversations.length" @click="confirmClear = true">Xóa toàn bộ hội thoại</AppButton>
           <AppButton v-if="conversation.guestImportCount" variant="secondary" @click="confirmImport = true">Chuyển hội thoại khách vào tài khoản này</AppButton>
@@ -196,10 +227,10 @@ function importGuest() {
           <div>Lịch sử: {{ apiConfig.historyMode === 'api' ? 'API' : 'LocalStorage' }}</div>
         </dl>
         <label class="mb-1.5 mt-4 block text-sm font-medium" for="api-url">Địa chỉ API</label>
-        <input id="api-url" v-model="apiUrl" class="field" inputmode="url" autocomplete="off" spellcheck="false" />
-        <p class="mt-2 text-xs leading-5 text-ink-muted">Trình duyệt sẽ gửi câu hỏi trực tiếp tới địa chỉ này. Không nhập khóa bí mật. Giá trị mặc định từ file .env là {{ connection.defaultBaseUrl }}.</p>
+        <input id="api-url" v-model="apiUrl" class="field" inputmode="url" autocomplete="off" spellcheck="false" :disabled="!apiConfig.allowBaseUrlOverride" />
+        <p class="mt-2 text-xs leading-5 text-ink-muted">{{ apiConfig.allowBaseUrlOverride ? 'Không nhập khóa bí mật vào địa chỉ API.' : 'Kết nối đã được người quản lý cấu hình cho bản web này.' }}</p>
         <p v-if="connection.error" class="mt-2 text-sm text-danger-text" role="alert">{{ connection.error }}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
+        <div v-if="apiConfig.allowBaseUrlOverride" class="mt-3 flex flex-wrap gap-2">
           <AppButton @click="saveUrl">Lưu địa chỉ</AppButton>
           <AppButton v-if="connection.usingOverride" variant="secondary" @click="connection.reset()">Dùng địa chỉ từ .env</AppButton>
         </div>
@@ -207,7 +238,7 @@ function importGuest() {
     </div>
 
     <AppModal :open="confirmClear" title="Xóa toàn bộ hội thoại?" description="Ứng dụng sẽ hỏi lại đúng một lần ở hộp thoại này." @close="confirmClear = false">
-      <p class="text-sm leading-6 text-ink-muted">Các cuộc trò chuyện trong phạm vi lưu trữ hiện tại sẽ bị xóa.</p>
+      <p class="text-sm leading-6 text-ink-muted">{{ apiConfig.historyMode === 'api' ? 'Các cuộc trò chuyện sẽ được ẩn khỏi danh sách. Bản lưu máy chủ vẫn được giữ cho đợt thử nghiệm.' : 'Các cuộc trò chuyện trên thiết bị sẽ bị xóa.' }}</p>
       <template #footer>
         <AppButton variant="secondary" @click="confirmClear = false">Hủy</AppButton>
         <AppButton variant="danger" :loading="busy" @click="clearHistory">Xóa</AppButton>

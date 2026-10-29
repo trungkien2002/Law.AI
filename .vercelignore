@@ -1,0 +1,7 @@
+backend/
+scripts/
+output/
+.playwright-cli/
+*.cmd
+info.md
+progress.md

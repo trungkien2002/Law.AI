@@ -57,9 +57,7 @@ export async function loginWithGoogle(accessToken: string): Promise<AuthSession>
     })
     return adaptLoginPayload(data)
   } catch (error) {
-    if (isApiError(error) && (error.status === 404 || error.code === 'network')) {
-      return { user: await fetchGoogleProfile(accessToken), localOnly: true }
-    }
+    // A Google profile is not proof of a backend session (ASVS 7.2.1).
     throw error
   }
 }
@@ -71,4 +69,11 @@ export async function logout() {
 export async function me() {
   const data = await request(apiConfig.paths.me, { timeout: 8000 })
   return adaptUserPayload(data)
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const data = await request('auth/password', {
+    method: 'POST', data: { current_password: currentPassword, new_password: newPassword },
+  })
+  return adaptLoginPayload(data)
 }

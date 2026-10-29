@@ -227,6 +227,11 @@ export const useAuthStore = defineStore('auth', () => {
     return confirmed
   }
 
+  async function changePassword(currentPassword: string, newPassword: string) {
+    const session = await authService.changePassword(currentPassword, newPassword)
+    applySession(session.user, session.accessToken, false)
+  }
+
   return {
     user,
     initialized,
@@ -238,6 +243,7 @@ export const useAuthStore = defineStore('auth', () => {
     loginWithGoogle,
     register,
     logout,
+    changePassword,
     clearSession,
     hasStoredBearerToken,
   }

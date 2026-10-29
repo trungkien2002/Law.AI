@@ -2,15 +2,15 @@
 
 ## Bản thử nghiệm nhóm NIC trên Vercel
 
-Bản này sử dụng giao diện từ [hoangthang183204/Law.AI](https://github.com/hoangthang183204/Law.AI), giữ lịch sử Git và thông tin tác giả gốc. Backend AI sẽ được tích hợp sau khi model train xong.
+Bản này sử dụng giao diện từ [hoangthang183204/Law.AI](https://github.com/hoangthang183204/Law.AI), giữ lịch sử Git và thông tin tác giả gốc. Backend FastAPI trong `backend/` kết nối model **nic-luat-lao-dong-5278:latest + RAG**, lưu lịch sử SQLite theo tài khoản. Web nhóm: https://lawai-eight.vercel.app .
 
 Import repository này vào Vercel, chọn framework **Vite**, Node.js **24.x**, thư mục gốc `./`, build command `npm run build`, output directory `dist`. File `vercel.json` đã cấu hình rewrite cho Vue Router, giúp tải lại `/chat`, `/login`, `/settings` không gặp 404.
 
-`.env.production` bật `VITE_USE_MOCK=true`: bản build cho phép thử giao diện, lịch sử cục bộ và phiên demo, có banner thông báo; chưa trả lời bằng AI thật. Không nhập mật khẩu đang sử dụng ở dịch vụ khác vào tài khoản demo. Lịch sử hiện lưu riêng theo trình duyệt, chưa chia sẻ giữa các thành viên.
+`.env.production` tắt mock, bật đăng nhập Bearer và lịch sử API. Đăng ký tài khoản riêng, mật khẩu 15–128 ký tự. Hội thoại được lưu trên máy chủ; đăng nhập cùng tài khoản có thể xem lại trên trình duyệt khác. Nút xóa chỉ ẩn khỏi danh sách, bản lưu vẫn được giữ cho đợt thử nghiệm.
 
-Khi backend sẵn sàng, đặt `VITE_USE_MOCK=false`, `VITE_API_BASE_URL=https://<backend>/api` và các biến xác thực/lịch sử phù hợp trong Vercel rồi redeploy. Biến môi trường Vercel được ưu tiên hơn `.env.production`. Mọi biến `VITE_` đều công khai trong bundle; chỉ giữ cấu hình công khai ở đây và đặt khóa model tại backend. `.env` cá nhân đã được bỏ theo dõi Git; `.env.example` và `.env.production` chỉ dành cho cấu hình công khai.
+API dùng `/api` cùng tên miền; `vercel.json` chuyển tiếp sang HTTPS tunnel đến máy chạy model. Nhấp `Start-Team-Test.cmd` để khởi động/reuse dịch vụ; khi tunnel đổi, script cập nhật rewrite và redeploy. **Máy/GPU, mạng, Ollama, backend và tunnel phải hoạt động trong lúc nhóm test.** Tunnel hiện là bản tạm cho thử nghiệm, chưa phải dịch vụ 24/7. Hướng dẫn đầy đủ, backup/export và cấu hình quyền đăng ký: [backend/README.md](backend/README.md).
 
-Đây là cấu hình triển khai frontend. Chưa triển khai backend hoặc tích hợp model trong giai đoạn này.
+Không đưa model, database, mật khẩu hoặc phiên lên GitHub/Vercel. Mọi biến `VITE_` đều công khai trong bundle; chỉ chứa cấu hình công khai. Các phần dưới mô tả thêm các chế độ frontend có thể dùng với backend khác; cấu hình bản nhóm ở trên được ưu tiên.
 
 LAW.AI là giao diện web để kiểm thử mô hình AI pháp luật hiện có. Ứng dụng cung cấp hội thoại, lịch sử, nhận dạng giọng nói tiếng Việt, đọc câu trả lời, chế độ sáng/tối và tài khoản người dùng.
 
@@ -32,7 +32,7 @@ Frontend không chứa mô hình, không suy diễn điều luật và không t�
 
 ## Yêu cầu môi trường
 
-- Node.js 22 trở lên (đã chạy với Node.js 22.16)
+- Node.js 24.x (đúng engines và cấu hình Vercel của bản nhóm)
 - npm 10 trở lên
 - Trình duyệt hiện đại. Nhận dạng giọng nói hoạt động tốt nhất trên Chrome hoặc Edge desktop. Firefox và Safari thường không hỗ trợ Web Speech API theo cùng một cách.
 
@@ -69,12 +69,12 @@ copy .env.example .env
 ```
 
 ```env
-VITE_API_BASE_URL=http://localhost:8000/api
+VITE_API_BASE_URL=/api
 VITE_USE_MOCK=false
 VITE_API_TIMEOUT=90000
-VITE_AUTH_MODE=cookie
-VITE_REQUIRE_AUTH=false
-VITE_HISTORY_MODE=local
+VITE_AUTH_MODE=bearer
+VITE_REQUIRE_AUTH=true
+VITE_HISTORY_MODE=api
 VITE_API_WITH_CREDENTIALS=false
 VITE_CSRF_COOKIE=
 VITE_CSRF_HEADER=
@@ -130,11 +130,11 @@ Response được chấp nhận khi có `message.content` dạng chuỗi:
 
 `sources` và `structured` là tùy chọn. Nếu không có, giao diện chỉ hiển thị văn bản. Không tự điền điều, khoản, số hiệu, ngày hiệu lực hay trạng thái còn hiệu lực.
 
-Streaming chưa được giả định. Hủy request dùng `AbortController` khi người dùng bấm dừng.
+Backend nhóm nhận thêm `request_id` để chống gửi trùng. POST trả 202 với `message.status=processing`, sau đó web thăm dò GET `chat/:messageId`. Khi bấm dừng, `AbortController` ngừng chờ ở trình duyệt; máy chủ tiếp tục lưu câu trả lời. Tải lại/mở lại hội thoại sẽ tải trạng thái từ database. Streaming chưa triển khai.
 
 ## Xác thực
 
-`VITE_AUTH_MODE=cookie` là mặc định. Trình duyệt gửi cookie qua `withCredentials`. Frontend gọi `GET auth/me` để biết phiên, vì cookie HttpOnly không đọc được bằng JavaScript. Backend cần CORS cho phép origin của Vite và `Access-Control-Allow-Credentials`. Axios gửi kèm cookie `XSRF-TOKEN` nếu có. Nếu backend dùng tên khác, đặt `VITE_CSRF_COOKIE` và `VITE_CSRF_HEADER`.
+Frontend vẫn hỗ trợ `VITE_AUTH_MODE=cookie` cho backend khác. Bản nhóm dùng `bearer`. Với cookie mode, frontend gọi `GET auth/me` để biết phiên và backend phải cấu hình CORS credentials/CSRF tương ứng.
 
 `VITE_AUTH_MODE=bearer` lưu token ở `sessionStorage`. Ô ghi nhớ phiên mới chuyển token sang `localStorage`. Mật khẩu không được lưu. Ứng dụng không tự làm mới token.
 
@@ -142,7 +142,7 @@ Streaming chưa được giả định. Hủy request dùng `AbortController` kh
 
 Đăng ký gửi họ tên, email và mật khẩu tới `POST auth/register`. Nếu backend trả 404, giao diện báo endpoint chưa có và không tạo tài khoản giả.
 
-Đăng nhập Google dùng Google Identity Services. Đặt `VITE_GOOGLE_CLIENT_ID` bằng mã khách OAuth (đây là mã công khai, không phải client secret), thêm origin đang chạy vào Google Cloud, rồi khởi động lại Vite. Nút gửi `POST auth/google` với `access_token`. Nếu máy chủ chưa có endpoint này hoặc không kết nối được, ứng dụng vẫn tạo phiên trên thiết bị từ hồ sơ Google và báo rõ máy chủ chưa xác nhận. Không lưu access token hay mật khẩu.
+Google Identity Services cần backend xác nhận `POST auth/google`; không còn tự tạo phiên local khi API thật lỗi. Bản nhóm hiện chưa tích hợp Google, `VITE_GOOGLE_CLIENT_ID` để trống và nút Google ẩn. Dùng email/mật khẩu; đổi mật khẩu trong Cài đặt sẽ thu hồi các phiên cũ.
 
 ## Lịch sử hội thoại
 

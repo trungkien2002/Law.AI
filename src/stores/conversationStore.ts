@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import type { ChatMessage, Conversation, FeedbackRating } from '@/types/chat'
 import { apiConfig } from '@/config/api'
 import { ApiError, isApiError } from '@/services/apiError'
-import { sendChat } from '@/services/chatService'
+import { sendChat, waitForChat } from '@/services/chatService'
 import {
   createConversation,
   deleteConversation,
@@ -58,6 +58,7 @@ export const useConversationStore = defineStore('conversation', () => {
   let abortController: AbortController | null = null
   let inflight: { owner: string, task: Promise<void> } | null = null
   let quotaNotified = false
+  const resumed = new Set<string>()
 
   const activeConversation = computed(() => conversations.value.find((item) => item.id === activeId.value) ?? null)
   const draft = computed(() => drafts.value[draftKey(activeId.value)] ?? '')
@@ -196,7 +197,7 @@ export const useConversationStore = defineStore('conversation', () => {
       activeId.value = created.id
       conversation = conversations.value.find((item) => item.id === created.id) ?? created
     }
-    if (!conversation.titleEdited) conversation.title = titleFromMessage(content)
+    if (!conversation.titleEdited && !conversation.messages.some((item) => item.role === 'user')) conversation.title = titleFromMessage(content)
     const now = new Date().toISOString()
     conversation.messages.push({
       id: createId(),
@@ -298,6 +299,24 @@ export const useConversationStore = defineStore('conversation', () => {
         remoteCreated: true,
         messagesLoaded: true,
       }
+      const owner = ownerId.value
+      for (const message of full.messages.filter((m) => m.status === 'processing')) {
+        if (resumed.has(message.id)) continue
+        resumed.add(message.id)
+        void waitForChat(message.id).then(async () => {
+          if (ownerId.value !== owner) return
+          const refreshed = await getConversation(id)
+          const position = conversations.value.findIndex((item) => item.id === id)
+          if (position >= 0 && ownerId.value === owner) conversations.value[position] = refreshed
+        }).catch((error: unknown) => {
+          if (ownerId.value !== owner) return
+          const currentMessage = byId(id)?.messages.find((item) => item.id === message.id)
+          if (currentMessage) {
+            currentMessage.status = 'error'
+            currentMessage.errorMessage = isApiError(error) ? error.message : 'Không tải được câu trả lời.'
+          }
+        }).finally(() => resumed.delete(message.id))
+      }
     } catch (error) {
       hydrateErrors.value[id] = isApiError(error) ? error.message : 'Không tải được hội thoại.'
     } finally {
@@ -309,6 +328,13 @@ export const useConversationStore = defineStore('conversation', () => {
     if (pending.value && ready.value && loadedOwner.value === owner) return
     loading.value = true
     loadError.value = ''
+    if (apiConfig.historyMode === 'api' && !auth.isAuthenticated) {
+      conversations.value = []
+      loadedOwner.value = owner
+      ready.value = true
+      loading.value = false
+      return
+    }
     try {
       const rows = apiConfig.historyMode === 'api' ? await listConversations() : readHistory(owner)
       if (ownerId.value !== owner) return
