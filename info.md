@@ -10,8 +10,8 @@
 - Đã đọc chat **Đánh giá ý tưởng AI lĩnh vực luật**, đối chiếu cấu hình và dịch vụ thực tế ngày 29/10: dùng `nic-luat-lao-dong-5278:latest` + RAG. Model nền Qwen3-4B-Instruct-2507, Q8_0, học nối từ bản 460; 460 chỉ là bản đối chiếu. Không nối quality_v10 hoặc 9B; không train/chỉnh trọng số.
 - Frontend Vue/Vite ở Vercel; `/api` rewrite sang HTTPS tunnel; backend FastAPI trên máy người dùng cổng loopback 8000; gọi bridge RAG hiện có 11435; bridge gọi Ollama 11434. Không mở model/bridge trực tiếp ra Internet.
 - Frontend chỉ có API thật `/api`, tự khởi tạo phiên khách nếu chưa đăng nhập; không còn cờ bật demo/local-history/cookie mode, code mock/Google local fallback hay ô nhập/ghi đè API. Tài khoản email vẫn tùy chọn để đồng bộ nhiều thiết bị. Chỉ biến VITE_API_BASE_URL do người vận hành cấu hình, người dùng không thiết lập API.
-- Hợp đồng async: POST chat với request_id → 202/assistant processing → GET chat/:id. Một worker, hàng đợi tối đa 30, mỗi tài khoản tối đa một công việc đang xử lý; việc chạy tiếp khi trình duyệt dừng chờ/đóng trang. Khởi động lại backend giữ câu hỏi, đánh dấu lượt dang dở là lỗi có thể thử lại.
-- Dùng nguyên pipeline RAG và cách trình bày nguồn hiện có; không chèn các lời dẫn kỹ thuật đã được người dùng yêu cầu bỏ trong chat model. Metadata kiểm tra hẹp vẫn được lưu. Smoke kết nối không chứng minh đúng pháp lý.
+- Hợp đồng async: POST chat với request_id → 202/assistant processing → GET chat/:id. Một worker, hàng đợi tối đa 30, mỗi tài khoản tối đa một công việc đang xử lý; việc chạy tiếp khi trình duyệt dừng chờ/đóng trang. Khởi động lại backend tiếp tục FIFO các lượt processing có request_id trên cùng bản ghi; legacy không request_id chuyển lỗi có thể thử lại.
+- Runtime hiện là intent-document-scoped-v2 (xem mục sau); giữ model5278, không chèn lời dẫn kỹ thuật vào đáp án. Metadata kiểm tra hẹp vẫn được lưu. Smoke kết nối không chứng minh đúng pháp lý.
 
 ## Dữ liệu và tài khoản
 
@@ -50,3 +50,21 @@
 ## Khả dụng hàng đợi —29/10/2026
 - Backend một worker; các request đang xử lý có request_id được tiếp tục FIFO khi restart, dùng lại bản ghi user/assistant thay vì tạo tin mới. Bản ghi cũ không có request_id giữ trạng thái lỗi có thể thử lại.
 - RAG dùng model5278, giới hạn1024token/lần sinh và timeout90giây/lần gọi Ollama, tối đa2lần (repair1); web chờ tối đa210giây cho lời gọi bridge. Không thay trọng số/nguồn luật. Áp dụng giới hạn tài nguyên theo ASVS15.2.2.
+
+
+## Baseline đánh giá chat nhóm trước sửa —29/10/2026
+- Đã đánh giá thủ công24lượt ngoài QA đã nhận diện (18pháp lý,6chào/alo/gõ nhầm),11hội thoại,18câu hỏi phân biệt theo chuỗi không phân biệt hoa/thường. Kết quả theo mức đáp ứng:5đạt phần chính/12một phần/7không đạt; riêng pháp lý2/10/6. Không diễn giải thành tỷ lệ chính xác chung hoặc chứng nhận pháp lý.
+- Bằng chứng code/log: Retriever chỉ nạp LAW_BLLD18_2026; nguồn nghị định ngoài phạm vi truy hồi. select_case giữ active cũ khi current trống; log các câu hỏi nghị định/alo giữ overtime/discipline. Nhánh termination có thể loại contract_expiry. Bộ tính chỉ xử lý mẫu làm thêm đêm nghỉ tuần đã xác định/đơn giá giờ, không bao phủ câu lương tháng.
+-18/24lượt có nhãn supported_checks_passed_not_certified, gồm cả7lượt chấm Không đạt: nhãn kiểm nguồn không đo việc trả lời đủ và đúng ý.
+- Nghiên cứu pháp lý phát hiện NĐ283/2026 hiệu lực10/09/2026 thay NĐ12/2022; đề xuất kho cần version/transition metadata, không mặc định mức phạt cũ. NĐ145 Điều70/80 và Điều55 là nguồn còn thiếu cho các câu nhóm hỏi.
+- Đề xuất chưa triển khai: đánh giá hồi quy → nhận diện ý định/phạm vi hội thoại → bổ sung nguồn có hiệu lực → truy hồi/áp dụng theo trình tự → công cụ tính → kiểm đủ vế/căn cứ → cải thiện văn phong; chỉ cân nhắc fine-tune sau thử nghiệm tách yếu tố. Báo cáo và nguyên văn chat chỉ lưu local output/reports/team-answer-review-20261029, không public.
+
+- Sổ lỗi thống nhất đã nhận cả feedback ảnh nhóm: giọng giống phán quyết, thiếu nguồn nghị định/trả lệch văn bản, không giải bài tính; có riêng sự cố hàng đợi toàn nhóm đã sửa. output/reports/team-answer-review-20261029/so-loi-va-feedback.md ghi14nhóm (13mở,1đã sửa/đang theo dõi), phân biệt phản ánh với lỗi được xác nhận; không nhân đôi cùng lỗi theo số feedback.
+
+
+## Bản phục vụ hiện tại — runtime v2 sau feedback
+- Đã triển khai scope/intent, sourcepack chọn lọc và công cụ quy tắc/tính, cổng kiểm đủ vế/nguồn và link allowlist. Backend giữ tên/số nghị định; frontend lời tham khảo trung tính. Không đổi weights5278 hoặc tựtrain.
+-19unit+6compatibility modelproject,18APItests và build đạt. Replay24ca/16variants đạt điều kiện workflow;5ca trùng đầu vào tái sử dụng,6dòng model/18dòng tool/clarify. Không gọi số này là độ chính xác pháp lý hoặc holdout độc lập.
+- Publicsmoke5lượt: nguồn nghị định đúng, hỏi thiếu rồi tính909.091đồng, đổi chủ đề trả lương gọi model thật2,6giây, alo an toàn. Reload10tin;68tin trước nâng cấp khớp hash. QA mới có title QA runtime v2 29/10, cần loại khi đếm chat thật về sau.
+- Mức phạt tổ chức theo NĐ283 thuộc Điều7, hiệu lực Điều66 và chuyển tiếp Điều67. Bản báo cáo trước ghi Điều6 đã sửa. Nguồn lịch sử theo chủ thể còn thiếu, runtime nêu giới hạn thay vì tựáp dụng luật mới cho quá khứ.
+- Sổ lỗi có trạng thái sau sửa; không coi14nhóm đã xử lý ở ca đối chiếu là bảo đảm mọi tình huống tương lai. Evidence/release code ở F:/NIC/NIC Finetune AI/outputs/team_fixes_20261029; web ở output/verification/public-runtime-v2.json.

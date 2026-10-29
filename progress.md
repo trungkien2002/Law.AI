@@ -2,6 +2,10 @@
 
 ## Trạng thái hiện tại
 
+- 29/10/2026: runtimev2 đã chạy trên bridge/backend,18APItests+build đạt;19unit/6compatibility và24ca/16variants có bằng chứng. Public5lượt đạt,68tin cũ giữ nguyên. Sổ lỗi đã cập nhật kết quả và giới hạn; đang lưu mã/deploy bản frontend mới.
+
+- 29/10/2026: hoàn tất báo cáo24lượt chat nhóm (18pháp lý); đã đối chiếu nguồn chính thức và phân tích lỗi RAG/router/kiểm chất lượng. Chỉ tạo báo cáo, chưa sửa hệ thống theo đề xuất; chờ quyết định triển khai.
+
 - 29/10/2026: đã sửa web dùng API thật tự động, khách vào là hỏi được và lưu lịch sử server. Tài khoản tùy chọn; login/signup giữ chat khách. Cài đặt đã bỏ xóa toàn bộ/API/demo; có trạng thái xử lý, hàng đợi và đồng hồ thời gian thật. Backend live đã nâng cấp,16regression và build đạt; frontend production READY trên Vercel, browser public đã kiểm khách hỏi thật/reload/đăng ký giữ lịch sử. Đã chuẩn bị đồng bộ mã nguồn qua main.
 - Bước tiếp: nhóm mở web hỏi ngay, đăng nhập nếu cần đồng bộ nhiều thiết bị. Khách cần giữ dữ liệu trình duyệt để mở lại phiên. Máy/model/backend/tunnel vẫn phải chạy; chưa dịch vụ24/7 hoặc luồng thinking riêng.
 
@@ -54,3 +58,31 @@
 - Đã backup SQLite, dừng đúng process web/bridge và runner model5278 bị kẹt, giữ Ollama server và tunnel. Giới hạn sinh1024token, timeout90giây/lần; backend210giây. Restart tiếp tục pending FIFO theo request_id không nhân bản tin.
 - Cả3lượt cũ đã complete: trả lời lần lượt khoảng11,4giây;0,04giây;7,1giây sau khôi phục. Public smoke qua lawai-eight.vercel.app tạo khách/gửi câu hỏi/đọc đáp án: complete4giây,1252ký tự; bằng chứng không token tại output/verification/queue-recovery-20261029.json.
 - Kiểm thử17/17đạt, gồm tiếp tục2request FIFO qua restart không trùng bản ghi; tương thích bản ghi legacy không request_id. Backend đã restart nạp bản cuối; bridge health đúng codehash hiện tại.
+
+
+## 29/10/2026 18:58 — Chỉ kiểm tra số lượng và chất lượng đáp án
+- Theo yêu cầu chưa can thiệp: truy vấn SQLite read-only, không gọi sinh câu trả lời, không đổi code/cấu hình/dữ liệu chat hoặc restart. Snapshot16hội thoại/56tin:28câu hỏi+28đáp án complete,0processing/error,0archived; quick_check=ok. Trừ5cuộc QA (4cuộc tài khoản example.test và1public smoke phục hồi):11cuộc/22câu hỏi thực tế.
+- Đọc18cặp hỏi–đáp gần nhất (có1QA), đánh giá mức đáp ứng yêu cầu, không xác nhận pháp lý toàn bộ. Lượt tester mới nhất16:38 hỏi ngưỡng lao động nữ bắt buộc phòng vắt/trữ sữa: đáp án không nêu ngưỡng, yêu cầu người hỏi cung cấp điều kiện nghị định. Chưa có lượt mới hơn tại snapshot.
+- Vẫn có lỗi lệch ý/ngữ cảnh: hỏi trả lương chung nhận bồi thường chấm dứt; hỏi nghị định quan trọng nhận lương Chủ nhật/tuổi hưu; Alo nhận kỷ luật sa thải. Câu tiền làm thêm không thực hiện phép tính; câu Nghị định145 thiếu thời hạn thông báo. Đáp án thử việc và phân biệt hợp đồng có nội dung bám câu hỏi hơn, nhưng khuôn nhiều tiêu đề/chỉ dẫn nội bộ còn lộ vào thân bài.
+- Tách thành công vận hành (mọi lượt đã hoàn tất) với chất lượng nội dung (nhiều lượt chưa đáp ứng). Metadata supported_checks_passed_not_certified không phải điểm đúng pháp lý/đúng ý. Chưa đưa tỷ lệ chính xác vì chưa chấm đầy đủ theo bộ tiêu chí và đối chiếu nguồn pháp luật.
+
+
+## 29/10/2026 — Tổng hợp toàn bộ24lượt và đối chiếu pháp luật
+- SQLite snapshot read-only:24lượt ngoài6lượt QA/5hội thoại QA đã nhận diện,11hội thoại; có2tin mới19:43–19:44. Không xác định tên thành viên từ phiênkhách. Giữ đầy đủ lượt trùng câu hỏi vì đáp án khác nhau.
+- Đọc nguyên văn24đáp án, đối chiếu BLLĐ hợp nhất18/2026, NĐ145 Điều55/70/80 và bản ký số NĐ283/2026 (đã render/đọc trang5–6,15–16), cùng trả lời của Bộ Nội vụ và thông tin chính thức. Sửa quan niệm chỉ cần NĐ12/2022: tại thời điểm này có NĐ283/2026, phải xét hiệu lực/chuyển tiếp.
+- Kết quả đánh giá thủ công: toàn bộ5đạt phần chính/12một phần/7không đạt;18câu pháp lý2/10/6. Có18nhãn supported_checks_passed_not_certified, cả7câu không đạt cũng có nhãn đó. Không coi số này là benchmark chung.
+- Báo cáo đủ24nhận xét/đề xuất: output/reports/team-answer-review-20261029/bao-cao.md; nguyên văn hoi-dap-goc.md; dữ liệu review-data.json. Đã kiểm số dòng/ID và thống kê nhóm khớp. Không chứa token hoặc tên/email người test; nội dung chat chỉ ở output ignored.
+- Chỉ đọc DB/code/log, nghiên cứu web và ghi báo cáo/hồ sơ. Không chạy model, không sửa câu trả lời cũ, code, prompt, nguồn RAG, weights, deployment hoặc restart. Các bước sửa trong báo cáo là đề xuất chưa thực hiện.
+
+
+## 29/10/2026 — Bổ sung đầy đủ feedback thành viên vào sổ lỗi
+- Theo yêu cầu bổ sung feedback, liên kết3nhóm nhận xét trong hai ảnh với ca hỏi đáp và bổ sung báo lỗi hàng đợi. Ghi cả phản hồi tích cực/câu hỏi cách dùng dưới ghi chú, không đếm thành lỗi.
+- Tạo so-loi-va-feedback.md và issue-register.json:14nhóm lỗi thống nhất,13mở và1sự cố vận hành đã sửa/đang theo dõi. Mỗi nhóm có bằng chứng, mức xác nhận, trạng thái, ưu tiên, hướng xử lý; cập nhật liên kết trong báo cáo chính. Không thay code/model/web hoặc chạy câu hỏi mới.
+
+
+## 29/10/2026 — Sửa feedback và triển khai runtimev2
+- Model5278giữ nguyên; cập nhật bridge, nativeGUI và backend về intent-document-scoped-v2. Scope chỉ kế thừa có dấu nối tiếp; nguồn có key văn bản+điều, selected NĐ145/283 và nguồn lịch sử; thêm12điều BLLĐ index cũ thiếu. Tool tính/hỏi dữ kiện không mơ hồ; schema JSON và cổng kiểm chặn lỗi,1repair; không hiển thị nháp chưa kiểm như đạt.
+- Đã sửa báo cáo: hệ số tổ chức NĐ283 Điều7, không phải6; hiệu lực66/chuyển tiếp67. Đây là sửa tài liệu đối chiếu, không sửa nguyên văn đáp án cũ.
+- Kiểm thử modelproject19unit+6compatibility vàlegacycase scope đạt.24replay có5đầu vào giống tái dùng,6dòng model/18tool/clarify;16variants đạtworkflow nhưng đã dùng trong phát triển, không gọi độc lập hay chính xác pháp lý.
+- Backend18tests đạt; Vite/TypeScript build đạt. Backup trước cập nhật20261029-134731.sqlite3. Publicsmoke source nghị định, missinginputs, bổ sung176giờ tính909.091đồng, đổi câu trả lương model5278thật2,6giây, alo:5complete/reload10tin.68tin cũ giữ nguyên hashrole/content/status/metadata; không xoá/chuyển chủ dữ liệu. Evidenceoutput/verification/public-runtime-v2.json.
+- Runtime nguồn chọn lọc và kiểm hẹp vẫn có giới hạn; mức phạt chủ thể theo lịch sử chưa đủ nguồn thì báo rõ, không tựdùngNĐ283choquákhứ. Chưa fine-tune; bản mãmodel giữ ở outputs/team_fixes_20261029/release vàmanifest, giữ data/weights/privatechats ngoài GitHub.

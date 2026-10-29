@@ -81,3 +81,12 @@ API regression dùng dịch vụ giả để kiểm hành vi lưu trữ/phân qu
 Messages có started_at/completed_at. API trả processing.phase queued/generating, queue_position và elapsed_seconds; duration_seconds được lưu và trả cả khi tải lại lịch sử. Worker đặt started_at khi thực sự nhận việc; số câu trước là số lượt processing có thứ tự trước trong DB. Không dựng phần trăm/ETA hoặc giả luồng thinking. Model nền chỉ non-thinking theo model card chính thức; không bật model khác để tạo suy nghĩ.
 
 Migration chỉ thêm is_guest vào users và started_at/completed_at vào messages, không drop hay tạo lại bảng. Đã kiểm hash nội dung6tin thật trước/sau nâng cấp khớp.
+
+
+## Runtime pháp lý v2 —29/10/2026
+
+Bridge hiện chạy intent-document-scoped-v2 trong dự án NIC Finetune AI: phân loại ý định/phạm vi trước truy hồi, nguồn có văn bản+điều/hiệu lực, công cụ tính Decimal và cổng kiểm đáp ứng. Model5278/trọng số không đổi. Luồng tra quy tắc/làm rõ/tính khai báo nic_model_called=false; backend giữ document_name/document_number đúng của nghị định thay vì gán mọi nguồn là Bộ luật.
+
+Các điều nghị định được chọn lọc, không phải corpus toàn bộ pháp luật. Câu sinh không qua kiểm tra sau1repair không được phát như đáp án đã kiểm; raw giữ trong log model. Cổng vẫn không chứng nhận mọi lập luận pháp lý đúng. Kho nguồn lịch sử chưa đủ quy tắc chủ thể để chốt mọi mức phạt quá khứ; runtime nêu rõ phần chưa xác định.
+
+Kiểm nguồn/provenance backend18tests và build đạt. Modelproject có19unit+6compatibility,24replay/16variants; chỉ là hồi quy phát triển. Public5lượt và tải lại10tin đạt;68tin trước cập nhật giữ nguyên hash. Evidence chỉ local output/verification/public-runtime-v2.json, không commit transcript/token/database.

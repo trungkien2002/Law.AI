@@ -1,4 +1,4 @@
-export const DISCLAIMER = 'Câu trả lời dựa trên văn bản luật lao động đã ban hành của Việt Nam.'
+export const DISCLAIMER = 'Thông tin tham khảo; cần đối chiếu nguồn, thời điểm và tình huống thực tế.'
 
 export interface Suggestion {
   id: string

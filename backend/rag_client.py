@@ -49,9 +49,11 @@ class RagClient:
         for source in result.get('nic_sources', []):
             if not isinstance(source, dict):
                 continue
-            sources.append(dict(document_name='Bộ luật Lao động 2019', article=str(source.get('article', '')),
+            sources.append(dict(document_name=source.get('document_name') or 'Bộ luật Lao động 2019',
+                                document_number=source.get('document_number'), article=str(source.get('article', '')),
                                 url=source.get('url'), title='Điều ' + str(source.get('article', ''))))
         # Full bridge metadata retained server-side; no technical notices appended to text.
         metadata = dict(sources=sources, quality={k: v for k, v in result.items() if k.startswith('nic_')},
-                        model=self.settings.model, done_reason=result.get('done_reason'))
+                        model=result.get('nic_model_used') if 'nic_model_called' in result else self.settings.model,
+                        done_reason=result.get('done_reason'))
         return message['content'], metadata

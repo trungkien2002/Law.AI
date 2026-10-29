@@ -38,3 +38,21 @@ def test_wrong_bridge_model_is_rejected_before_generation(monkeypatch):
     with pytest.raises(ModelUnavailable):
         RagClient(Settings()).answer('Câu hỏi', [])
     assert len(calls) == 1 and calls[0] == 'http://127.0.0.1:11435/'
+
+
+def test_document_identity_and_tool_provenance_are_preserved(monkeypatch):
+    original = httpx.Client
+    def handle(request):
+        if request.url.path == '/':
+            return httpx.Response(200, json=dict(generation_model='nic-luat-lao-dong-5278:latest'))
+        if request.url.path == '/api/tags':
+            return httpx.Response(200, json=dict(models=[dict(name='nic-luat-lao-dong-5278:latest')]))
+        return httpx.Response(200, json=dict(message=dict(content='Kết quả phép tính.'), nic_model_called=False,
+            nic_model_used=None, nic_sources=[dict(article='55', document_name='Nghị định 145/2020/NĐ-CP',
+            document_number='145/2020/NĐ-CP', url='https://congbaocdn.chinhphu.vn/source.pdf')]))
+    monkeypatch.setattr('backend.rag_client.httpx.Client', lambda **kw: original(transport=httpx.MockTransport(handle)))
+    _, metadata = RagClient(Settings()).answer('Tính lương', [])
+    assert metadata['sources'][0]['document_name'] == 'Nghị định 145/2020/NĐ-CP'
+    assert metadata['sources'][0]['document_number'] == '145/2020/NĐ-CP'
+    assert metadata['model'] is None
+    assert metadata['quality']['nic_model_called'] is False
