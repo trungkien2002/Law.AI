@@ -34,4 +34,4 @@
 
 - CLI 65.7.0, authenticated `trungkien2002`; dự án lawai trong trungkien2002s-projects, Vite/Node24, Git main nối đúng repository tài khoản người dùng.
 - Đã làm theo https://vercel.com/get-started.md: cài plugin vercel@openai-curated user scope, lệnh status/deploy hiện có trên đĩa; thêm MCP shared https://mcp.vercel.com và OAuth thành công. Công cụ MCP mới chưa được nạp trong turn hiện tại nên chưa gọi search_vercel_documentation/list_teams; thao tác dự án dùng CLI đã xác thực. Không ghi token/OAuth URL vào hồ sơ.
-- Production deployment dpl_cndzvMRmcprdaGZi28HnXGFN4Tbv đã READY và kiểm thử thực tế. Bản cập nhật giao diện cuối tiếp tục được đồng bộ GitHub/Vercel trong progress.md.
+- Backend commit b9c822e đã push main và GitHub tự deploy production dpl_5oD3FyAQdAhhzUW3UgJ6hDbJ482p READY từ đúng SHA. Đã kiểm đăng nhập/lịch sử/chat thật/reload trên tên miền public; bản docs/readiness sau đó ghi trong progress.md.

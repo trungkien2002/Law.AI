@@ -15,7 +15,11 @@ class RagClient:
                 r = client.get(self.settings.rag_url + '/')
                 r.raise_for_status()
                 status = r.json()
-                return status.get('generation_model') == self.settings.model
+                if status.get('generation_model') != self.settings.model:
+                    return False
+                tags = client.get('http://127.0.0.1:11434/api/tags')
+                tags.raise_for_status()
+                return any(model.get('name') == self.settings.model for model in tags.json().get('models', []))
         except (httpx.HTTPError, ValueError):
             return False
 

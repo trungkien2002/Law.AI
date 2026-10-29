@@ -2,7 +2,7 @@
 
 ## Trạng thái hiện tại
 
-- 29/10/2026: backend đã kết nối model nic-luat-lao-dong-5278:latest + RAG, lưu lịch sử SQLite theo tài khoản; bản Vercel thật đã hoạt động qua HTTPS tunnel. Đang đồng bộ mã nguồn và bản giao diện cuối lên GitHub/Vercel.
+- 29/10/2026: backend đã kết nối model nic-luat-lao-dong-5278:latest + RAG, lưu lịch sử SQLite theo tài khoản; web Vercel đã hoạt động qua HTTPS tunnel. Code backend main/b9c822e đã push, GitHub tự deploy đúng SHA lên production READY; bản cập nhật vận hành cuối tiếp tục tự deploy qua main.
 - Bước tiếp: nhóm đăng ký tài khoản và thử; cần giữ máy/model/backend/tunnel chạy. Nếu muốn hoạt động liên tục, chốt domain/tunnel cố định hoặc máy chủ GPU. Chưa triển khai dịch vụ 24/7, Google, xác minh email/recovery.
 
 ## 29/10/2026 — Kết nối AI, lưu lịch sử và triển khai Vercel
@@ -16,4 +16,5 @@
 - Browser production đăng nhập cùng QA thấy lại hội thoại local; gửi câu hỏi Điều25/thử việc trên Vercel, reload trong khi chờ rồi nhận đáp án/nguồn. Smoke public xác nhận4tin cũ và2tin mới, đúng nic_model_used5278, không chèn lời dẫn nguồn kỹ thuật, tokenlogout bị thu hồi. Console không có lỗi/cảnh báo. Bằng chứng tại output/verification và output/playwright/production-chat.png (không commit dữ liệu người dùng).
 - Smoke này chỉ chứng minh đường truyền/model/lưu lịch sử; câu trả lời model còn có lỗi nội dung/diễn đạt như các đánh giá trước, không sửa model hoặc chứng nhận đúng pháp lý trong công việc backend.
 - Cloudflared2026.10.5 được tải chính thức và kiểm SHA256 khớp release. Tunnel chỉ tới8000, không mở11434/11435. Đã kiểm launcher Start-Team-Test tái sử dụng dịch vụ/tunnel mà không deploy lặp.
-- Tất cả runtime/DB/QA/session/binary/cache/log đều bị .gitignore; .vercelignore loại backend/scripts/runtime khỏi upload Vercel. README cập nhật hướng dẫn vận hành và giới hạn. Git sync cuối được ghi sau khi push xác minh.
+- Tất cả runtime/DB/QA/session/binary/cache/log đều bị .gitignore; .vercelignore loại backend/scripts/runtime khỏi upload Vercel. README cập nhật hướng dẫn vận hành và giới hạn. Đã push b9c822e, remote SHA khớp, Vercel dpl_5oD3FyAQdAhhzUW3UgJ6hDbJ482p READY với meta.githubCommitSha khớp; bản public đã ẩn Google chưa cấu hình.
+- Kiểm tra SQLite integrity=ok, export6tin không có password hash/session, public smoke sau restart vẫn đọc đáp án/model5278. Health còn kiểm tags Ollama thật để không báo RAG sẵn sàng khi kho model chưa bật/chọn sai; có regression từ chối model460/bridge chọn sai, không fallback.
