@@ -1,5 +1,17 @@
 # LAW.AI — Trợ lý pháp luật Việt Nam
 
+## Bản thử nghiệm nhóm NIC trên Vercel
+
+Bản này sử dụng giao diện từ [hoangthang183204/Law.AI](https://github.com/hoangthang183204/Law.AI), giữ lịch sử Git và thông tin tác giả gốc. Backend AI sẽ được tích hợp sau khi model train xong.
+
+Import repository này vào Vercel, chọn framework **Vite**, Node.js **24.x**, thư mục gốc `./`, build command `npm run build`, output directory `dist`. File `vercel.json` đã cấu hình rewrite cho Vue Router, giúp tải lại `/chat`, `/login`, `/settings` không gặp 404.
+
+`.env.production` bật `VITE_USE_MOCK=true`: bản build cho phép thử giao diện, lịch sử cục bộ và phiên demo, có banner thông báo; chưa trả lời bằng AI thật. Không nhập mật khẩu đang sử dụng ở dịch vụ khác vào tài khoản demo. Lịch sử hiện lưu riêng theo trình duyệt, chưa chia sẻ giữa các thành viên.
+
+Khi backend sẵn sàng, đặt `VITE_USE_MOCK=false`, `VITE_API_BASE_URL=https://<backend>/api` và các biến xác thực/lịch sử phù hợp trong Vercel rồi redeploy. Biến môi trường Vercel được ưu tiên hơn `.env.production`. Mọi biến `VITE_` đều công khai trong bundle; chỉ giữ cấu hình công khai ở đây và đặt khóa model tại backend. `.env` cá nhân đã được bỏ theo dõi Git; `.env.example` và `.env.production` chỉ dành cho cấu hình công khai.
+
+Đây là cấu hình triển khai frontend. Chưa triển khai backend hoặc tích hợp model trong giai đoạn này.
+
 LAW.AI là giao diện web để kiểm thử mô hình AI pháp luật hiện có. Ứng dụng cung cấp hội thoại, lịch sử, nhận dạng giọng nói tiếng Việt, đọc câu trả lời, chế độ sáng/tối và tài khoản người dùng.
 
 Frontend không chứa mô hình, không suy diễn điều luật và không tự tạo căn cứ pháp lý. Câu trả lời, nguồn tham khảo và trạng thái hiệu lực chỉ hiển thị khi backend trả về. Mỗi câu trả lời kèm dòng lưu ý:
