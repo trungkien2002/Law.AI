@@ -77,8 +77,9 @@ class Database:
             for column in ('started_at', 'completed_at'):
                 if column not in columns:
                     db.execute(f'ALTER TABLE messages ADD COLUMN {column} TEXT')
-            # Preserve interrupted work, never silently lose pending questions.
-            db.execute("UPDATE messages SET status='error',error_message=? WHERE role='assistant' AND status='processing'", ('Máy chủ đã khởi động lại. Câu hỏi vẫn được lưu; bạn có thể thử lại.',))
+            # Preserve resumable work; legacy rows without a request ID cannot be replayed safely.
+            db.execute("UPDATE messages SET started_at=NULL WHERE role='assistant' AND status='processing'")
+            db.execute("UPDATE messages SET status='error',error_message=? WHERE role='assistant' AND status='processing' AND request_id IS NULL", ('Máy chủ đã khởi động lại. Câu hỏi vẫn được lưu; bạn có thể thử lại.',))
 
     @staticmethod
     def audit(db, event, user_id=None, object_id=None):

@@ -32,3 +32,25 @@
 
 - Production CLI deploy dpl_7YHQRV5k1w9mSfKWViVnCyS7hjjw READY. Browser public mới vào/chat không login, hỏi model5278 có nguồn và timestamp server07:55:12→07:55:17, duration00:05; reload giữ chat. Đăng ký mới từ guest giữ nguyên hội thoại và thu hồi guest token. Cài đặt public clean; console không error/warning; tài khoản QA cũ vẫn đọc4tin qua public smoke. Bằng chứng output/playwright/public-guest-processing.png và output/verification/guest-real-model.json.
 - MCP Vercel đã nạp: search documentation thành công, list_teams trả0team; không dùng kết quả này để suy đoán quyền project hoặc thay đổi cấu hình. Deploy vẫn qua CLI đã xác thực scope trungkien2002s-projects.
+
+
+## 29/10/2026 15:03 — Đối chiếu các chat mới sau triển khai
+
+- Kiểm snapshot SQLite read-only và log RAG theo yêu cầu kiểm lưu hội thoại: 4 cuộc chat mới từ14:57 đến15:01, gồm5câu hỏi+5đápán, đều thuộc phiênkhách và hoàn tất. Mỗi request có đúng1user+1assistant;5/5 đápán và metadata nguồn khớp nguyênvăn logRAG, model5278; timestamp đúng thứtự, thời gian2,284–6,685giây.
+- Toàn DB tại snapshot:8cuộc/20tin (gồm QA trước đó); quick_check=ok, không lỗi foreign key, không orphan và không trùng conversation/request/role. Nội dung trùng câu hỏi ở các lượt có request_id riêng không phải ghi lặp cùng một yêu cầu. Không phát hiện lỗi lưu trong phạm vi các lượt đã nhận ở máy chủ.
+- Báo cáo không chứa token/mật khẩu hoặc nguyên văn hội thoại: output/verification/chat-storage-audit-20261029.json. Không thay dữ liệu/source hoặc gửi câu hỏi mới để kiểm; chưa đối chiếu màn hình trình duyệt người dùng hoặc các câu chưa được máy chủ nhận.
+
+
+## 29/10/2026 16:27 — Đếm lịch sử và tiếp nhận feedback nhóm
+
+- Snapshot SQLite read-only lúc16:27:53 giờ Việt Nam:14hội thoại,52bản ghi tin nhắn;26câu hỏi,23đáp án complete,3assistant processing (1đã started_at,2chưa bắt đầu). Không có hội thoại archived; quick_check=ok, foreign_key_check không lỗi; mỗi request có đúng2bản ghi user/assistant. Số liệu bao gồm các cuộc QA trước đó, không suy ra số người từ số hội thoại.
+- Đối chiếu ảnh feedback với lịch sử: câu16:03 về lương10triệu/tháng và8giờ Chủ nhật nhận giải thích chung nhưng không phép tính/kết quả hay câu hỏi làm rõ đầu vào; câu16:20 hỏi rõ Nghị định145/2020/NĐ-CP về thông báo họp kỷ luật lại nhận nguồn Điều122 Bộ luật Lao động, thiếu số ngày thông báo. Xác nhận thiếu đáp ứng yêu cầu từ nội dung đã lưu; chưa kiểm chứng pháp lý đầy đủ.
+- Feedback thành viên cần xử lý: giọng văn giống phán quyết, thiếu giải quyết bài toán số, lệch phạm vi văn bản/nghị định. Hai lỗi sau có ví dụ đã lưu; nhận xét giọng văn là đánh giá trải nghiệm của thành viên. Cờ kiểm tra nguồn đạt trong metadata không chứng minh đáp án đầy đủ/đúng ý người hỏi.
+- Chưa sửa model/prompt/RAG hay triển khai bản mới. Bước đề xuất: dùng các lượt này làm ca hồi quy, kiểm nguồn nghị định và xử lý yêu cầu tính toán/hỏi thiếu dữ kiện trước khi cân nhắc train tiếp. Có3lượt chưa hoàn tất tại thời điểm đếm; chưa kết luận chúng bị mất hoặc lỗi.
+
+
+## 29/10/2026 16:35 — Khắc phục hàng đợi bị chặn
+- Xác định request16:23 giữ bridge busy, GPU90%,3lượt không hoàn tất; Vercel/tunnel/API health200. Cấu hình num_predict=-1 không giới hạn và timeout600giây/lần, web1250giây khiến một lượt kéo dài chặn worker duy nhất. Chưa khẳng định vì sao riêng nội dung này sinh kéo dài do không có bản stream trước khi hủy.
+- Đã backup SQLite, dừng đúng process web/bridge và runner model5278 bị kẹt, giữ Ollama server và tunnel. Giới hạn sinh1024token, timeout90giây/lần; backend210giây. Restart tiếp tục pending FIFO theo request_id không nhân bản tin.
+- Cả3lượt cũ đã complete: trả lời lần lượt khoảng11,4giây;0,04giây;7,1giây sau khôi phục. Public smoke qua lawai-eight.vercel.app tạo khách/gửi câu hỏi/đọc đáp án: complete4giây,1252ký tự; bằng chứng không token tại output/verification/queue-recovery-20261029.json.
+- Kiểm thử17/17đạt, gồm tiếp tục2request FIFO qua restart không trùng bản ghi; tương thích bản ghi legacy không request_id. Backend đã restart nạp bản cuối; bridge health đúng codehash hiện tại.

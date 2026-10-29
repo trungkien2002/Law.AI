@@ -45,3 +45,8 @@
 - Trước nâng cấp live đã backup. Hash ID/content/status/metadata của6tin có sẵn trước/sau migration khớp; chỉ thêm cột, không drop bảng. Bằng chứng output/verification/before-guest-migration.json và output/playwright/guest-processing.png, guest-settings.png.
 
 - Bản khách/timer đã deploy production READY tại dpl_7YHQRV5k1w9mSfKWViVnCyS7hjjw, https://lawai-eight.vercel.app. Browser public mới chưa login vào/chat, gửi câu hỏi nhận model5278/nguồn, reload giữ chat và duration00:05. Cài đặt public không có API/demo/xóa toàn bộ; đăng ký từ khách giữ nguyên chat và xóa capability khách đã thu hồi. Console0error/0warning; smoke tài khoản cũ vẫn đọc4tin.
+
+
+## Khả dụng hàng đợi —29/10/2026
+- Backend một worker; các request đang xử lý có request_id được tiếp tục FIFO khi restart, dùng lại bản ghi user/assistant thay vì tạo tin mới. Bản ghi cũ không có request_id giữ trạng thái lỗi có thể thử lại.
+- RAG dùng model5278, giới hạn1024token/lần sinh và timeout90giây/lần gọi Ollama, tối đa2lần (repair1); web chờ tối đa210giây cho lời gọi bridge. Không thay trọng số/nguồn luật. Áp dụng giới hạn tài nguyên theo ASVS15.2.2.

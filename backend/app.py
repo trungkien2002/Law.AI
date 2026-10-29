@@ -110,6 +110,11 @@ def create_app(settings=None, rag=None):
         backup_task = asyncio.create_task(daily_backup())
         pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='lawai-inference')
         app.state.pool = pool
+        # Resume durable requests in FIFO order without duplicating user messages.
+        with db.connect() as con:
+            pending = con.execute("SELECT a.conversation_id,a.id,u.content FROM messages a JOIN messages u ON u.conversation_id=a.conversation_id AND u.request_id=a.request_id AND u.role='user' WHERE a.role='assistant' AND a.status='processing' ORDER BY a.seq").fetchall()
+        for item in pending:
+            pool.submit(generate, item['conversation_id'], item['id'], item['content'])
         try:
             yield
         finally:

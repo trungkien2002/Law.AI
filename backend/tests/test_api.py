@@ -197,3 +197,25 @@ def test_startup_recovers_interrupted_message_without_loss(service):
         messages = restarted.get('/api/conversations/' + cid, headers=headers).json()['messages']
         assert len(messages) == 2 and messages[0]['content'] == 'Câu hỏi trước khi tắt máy'
         assert messages[1]['status'] == 'error' and 'khởi động lại' in messages[1]['error_message']
+
+
+def test_restart_resumes_saved_pending_without_duplicate_messages(tmp_path):
+    from backend.database import Database, now
+    settings = replace(Settings(), database=tmp_path / 'resume.sqlite3')
+    rag = FakeRag()
+    with TestClient(create_app(settings, rag)) as client:
+        headers, _ = account(client)
+        cid = conversation(client, headers)
+    db = Database(settings.database)
+    with db.connect(write=True) as con:
+        for i in range(2):
+            request_id = 'interrupted-' + str(i)
+            for role in ('user', 'assistant'):
+                con.execute('INSERT INTO messages(id,conversation_id,role,content,status,created_at,request_id,started_at) VALUES(?,?,?,?,?,?,?,?)',
+                    (role + str(i), cid, role, 'Question ' + str(i) if role == 'user' else '', 'complete' if role == 'user' else 'processing', now(), request_id, now() if i == 0 and role == 'assistant' else None))
+    with TestClient(create_app(settings, rag)) as client:
+        for i in range(2):
+            assert wait(client, headers, 'assistant' + str(i))['message']['status'] == 'complete'
+    assert [q for q, _ in rag.calls] == ['Question 0', 'Question 1']
+    with db.connect() as con:
+        assert con.execute('SELECT count(*) FROM messages').fetchone()[0] == 4

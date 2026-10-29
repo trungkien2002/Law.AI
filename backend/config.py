@@ -18,7 +18,7 @@ class Settings:
     idle_seconds: int = 86400
     guest_session_seconds: int = 365 * 86400
     max_pending: int = 30
-    rag_timeout: float = 1250
+    rag_timeout: float = 210
     dist: Path = ROOT / 'dist'
 
     def __post_init__(self):
