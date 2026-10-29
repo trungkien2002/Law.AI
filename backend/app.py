@@ -108,7 +108,8 @@ def create_app(settings=None, rag=None):
                 except Exception as error:
                     log.error('Database backup failed: %s', type(error).__name__)
         backup_task = asyncio.create_task(daily_backup())
-        pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='lawai-inference')
+        # ASVS 15.2.2: bounded parallel work; max_pending includes running + waiting.
+        pool = ThreadPoolExecutor(max_workers=settings.max_concurrent, thread_name_prefix='lawai-inference')
         app.state.pool = pool
         # Resume durable requests in FIFO order without duplicating user messages.
         with db.connect() as con:

@@ -18,6 +18,7 @@ class Settings:
     idle_seconds: int = 86400
     guest_session_seconds: int = 365 * 86400
     max_pending: int = 30
+    max_concurrent: int = 5
     rag_timeout: float = 210
     dist: Path = ROOT / 'dist'
 

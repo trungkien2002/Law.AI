@@ -38,7 +38,7 @@ Frontend chỉ dùng API thật và history máy chủ, không còn mock hoặc 
 - Login/register nhận guest_token tùy chọn, xác minh phiên khách còn hiệu lực rồi chuyển toàn bộ hội thoại (kể cả đã ẩn) sang tài khoản trong cùng transaction và thu hồi phiên khách. Token tài khoản không được dùng để claim dữ liệu người khác. Đăng nhập sai không chuyển dữ liệu. Đăng xuất tạo khách mới, không cho khách mới xem lịch sử tài khoản.
 - Nút xóa thực hiện **ẩn/lưu trữ**; bản gốc vẫn nằm trong DB, phù hợp yêu cầu giữ toàn bộ lịch sử thử nghiệm. Nội dung này được thông báo trong hộp thoại của menu từng chat. Mục xóa toàn bộ chat và điều khiển API đã được bỏ khỏi Cài đặt. Chưa có cơ chế xóa vĩnh viễn qua web.
 - Câu hỏi và placeholder đáp án được commit trước khi gọi AI. POST trả 202 và mã công việc; web thăm dò kết quả. Đóng/tải lại trang hoặc dừng chờ không hủy việc lưu. Mở lại hội thoại đang xử lý sẽ tiếp tục chờ. Nếu backend bị tắt đột ngột, giữ câu hỏi và đánh dấu lỗi khi khởi động lại; người dùng có thể thử lại.
-- Một worker AI, tối đa 30 lượt chờ, mỗi tài khoản/khách tối đa một lượt đang xử lý. Khi bridge đang dùng bởi desktop, trả lỗi có thể thử lại, không gọi model dự phòng. Mỗi HTTP poll ngắn; inference timeout 1250 giây vì pipeline có thể sinh/repair hai lần. Web chờ tối đa 45 phút gồm thời gian hàng đợi.
+-5worker AI, tối đa30lượt chưa xong gồm5đang xử lý và25chờ; mỗi tài khoản/khách1lượt chưa xong. Bridge5slot vàOllama5luồng; desktop cùng bridge dùng chung hạn mức. Mỗi poll ngắn, bridge timeout210giây/lượt gọi; inference90giây/lần vàtối đa1repair. Câu hỏi vẫn lưu khi người dùng dừng chờ.
 - Lưu toàn bộ lịch sử nhưng chỉ cấp tối đa 40 tin gần nhất/95.000 ký tự cho pipeline RAG; pipeline còn giới hạn token riêng. Không gửi toàn bộ database vào context và không xóa lịch sử cũ để giới hạn context.
 - Có backup SQLite nhất quán khi khởi động, dừng bình thường và mỗi 24 giờ đang chạy; không tự xóa backup. Ổ đĩa/hệ thống quyền của máy chủ phải bảo vệ cả database, logs RAG và backup.
 
@@ -90,3 +90,10 @@ Bridge hiện chạy intent-document-scoped-v2 trong dự án NIC Finetune AI: p
 Các điều nghị định được chọn lọc, không phải corpus toàn bộ pháp luật. Câu sinh không qua kiểm tra sau1repair không được phát như đáp án đã kiểm; raw giữ trong log model. Cổng vẫn không chứng nhận mọi lập luận pháp lý đúng. Kho nguồn lịch sử chưa đủ quy tắc chủ thể để chốt mọi mức phạt quá khứ; runtime nêu rõ phần chưa xác định.
 
 Kiểm nguồn/provenance backend18tests và build đạt. Modelproject có19unit+6compatibility,24replay/16variants; chỉ là hồi quy phát triển. Public5lượt và tải lại10tin đạt;68tin trước cập nhật giữ nguyên hash. Evidence chỉ local output/verification/public-runtime-v2.json, không commit transcript/token/database.
+
+
+## Cấu hình5người đồng thời —29/10/2026
+
+Start-Team-Test.cmd gọi launcherOllama của modelproject với-NoTray; configs/ollama_serving.json áp dụng trong process:5parallel, context8192/slot, KVcacheq8_0, FlashAttention, tối đa1model nạp cùng lúc. Không đổi trọng số5278. Nếu serverđang chạy nhưng chưa xác minh cấu hình, launcher yêu cầu Reconfigure khiidle thay vì tựdừng.
+
+Backend19tests vàbridge3tests đạt. Public5modelrequests đồng thời (5guest riêng): warm2,6–4,1giây,peak8866MiB,runner-np5/-c40960vàslot0–4; người6queued.92tin trước sửa khớp hash. Có1câu needs_review vì thiếu bảng kê; control gửi riêngcũngneeds_review, không gọiđó là lỗiHTTP. Evidenceoutput/verification/parallel5-live.json vàparallel5-single-control.json. Thời gian/VRAM là mẫu đo, không bảo đảm mọi độ dài câu hỏi hoặc mạng đều giống.

@@ -10,7 +10,7 @@
 - Đã đọc chat **Đánh giá ý tưởng AI lĩnh vực luật**, đối chiếu cấu hình và dịch vụ thực tế ngày 29/10: dùng `nic-luat-lao-dong-5278:latest` + RAG. Model nền Qwen3-4B-Instruct-2507, Q8_0, học nối từ bản 460; 460 chỉ là bản đối chiếu. Không nối quality_v10 hoặc 9B; không train/chỉnh trọng số.
 - Frontend Vue/Vite ở Vercel; `/api` rewrite sang HTTPS tunnel; backend FastAPI trên máy người dùng cổng loopback 8000; gọi bridge RAG hiện có 11435; bridge gọi Ollama 11434. Không mở model/bridge trực tiếp ra Internet.
 - Frontend chỉ có API thật `/api`, tự khởi tạo phiên khách nếu chưa đăng nhập; không còn cờ bật demo/local-history/cookie mode, code mock/Google local fallback hay ô nhập/ghi đè API. Tài khoản email vẫn tùy chọn để đồng bộ nhiều thiết bị. Chỉ biến VITE_API_BASE_URL do người vận hành cấu hình, người dùng không thiết lập API.
-- Hợp đồng async: POST chat với request_id → 202/assistant processing → GET chat/:id. Một worker, hàng đợi tối đa 30, mỗi tài khoản tối đa một công việc đang xử lý; việc chạy tiếp khi trình duyệt dừng chờ/đóng trang. Khởi động lại backend tiếp tục FIFO các lượt processing có request_id trên cùng bản ghi; legacy không request_id chuyển lỗi có thể thử lại.
+- Hợp đồng async: POST chat với request_id → 202/assistant processing → GET chat/:id. 5worker, tối đa30lượt chưa xong gồm5running+25queued, mỗi tài khoản tối đa một công việc đang xử lý; việc chạy tiếp khi trình duyệt dừng chờ/đóng trang. Khởi động lại backend tiếp tục FIFO các lượt processing có request_id trên cùng bản ghi; legacy không request_id chuyển lỗi có thể thử lại.
 - Runtime hiện là intent-document-scoped-v2 (xem mục sau); giữ model5278, không chèn lời dẫn kỹ thuật vào đáp án. Metadata kiểm tra hẹp vẫn được lưu. Smoke kết nối không chứng minh đúng pháp lý.
 
 ## Dữ liệu và tài khoản
@@ -48,7 +48,7 @@
 
 
 ## Khả dụng hàng đợi —29/10/2026
-- Backend một worker; các request đang xử lý có request_id được tiếp tục FIFO khi restart, dùng lại bản ghi user/assistant thay vì tạo tin mới. Bản ghi cũ không có request_id giữ trạng thái lỗi có thể thử lại.
+- Backend5worker; các request đang xử lý có request_id được tiếp tục FIFO khi restart, dùng lại bản ghi user/assistant thay vì tạo tin mới. Bản ghi cũ không có request_id giữ trạng thái lỗi có thể thử lại.
 - RAG dùng model5278, giới hạn1024token/lần sinh và timeout90giây/lần gọi Ollama, tối đa2lần (repair1); web chờ tối đa210giây cho lời gọi bridge. Không thay trọng số/nguồn luật. Áp dụng giới hạn tài nguyên theo ASVS15.2.2.
 
 
@@ -68,3 +68,8 @@
 - Publicsmoke5lượt: nguồn nghị định đúng, hỏi thiếu rồi tính909.091đồng, đổi chủ đề trả lương gọi model thật2,6giây, alo an toàn. Reload10tin;68tin trước nâng cấp khớp hash. QA mới có title QA runtime v2 29/10, cần loại khi đếm chat thật về sau.
 - Mức phạt tổ chức theo NĐ283 thuộc Điều7, hiệu lực Điều66 và chuyển tiếp Điều67. Bản báo cáo trước ghi Điều6 đã sửa. Nguồn lịch sử theo chủ thể còn thiếu, runtime nêu giới hạn thay vì tựáp dụng luật mới cho quá khứ.
 - Sổ lỗi có trạng thái sau sửa; không coi14nhóm đã xử lý ở ca đối chiếu là bảo đảm mọi tình huống tương lai. Evidence/release code ở F:/NIC/NIC Finetune AI/outputs/team_fixes_20261029; web ở output/verification/public-runtime-v2.json.
+
+
+##5người đồng thời hiện tại
+- max_concurrent5/max_pending30bao gồm running+waiting; mỗi principal1pending. Bridge CapacityGate5, tokenizer/log khóa hẹp; Ollama5slots, context8192mỗi slot, FlashAttention/KVq8_0/max_loaded1. Trọng số5278khôngđổi. Start-Team-Test dùng launcherOllama-NoTray/cấu hình đã xác minh để giữ5luồng qua lần khởi động sau.
+-19backendtests và3bridgetests đạt; public5guest/5câu model thực cùng lúc, slots0–4,-np5/-c40960. Warm2,6–4,1giây;peak8866MiB/12227MiB; người6queued;92tin cũ khớp hash. Không khẳng địnhmọicâu đủ/đúng luật:1câu lương tháng needs_review, control riêngcũngvậy. Evidenceoutput/verification/parallel5-live.json; modelprojectoutputs/parallel5_20261029/report.md.

@@ -31,7 +31,8 @@ class FakeRag:
 
 @pytest.fixture
 def service(tmp_path):
-    settings = replace(Settings(), database=tmp_path / 'history.sqlite3')
+    # These original timing/FIFO tests explicitly exercise a single-worker configuration.
+    settings = replace(Settings(), database=tmp_path / 'history.sqlite3', max_concurrent=1)
     rag = FakeRag()
     app = create_app(settings, rag)
     with TestClient(app) as client:
@@ -201,7 +202,7 @@ def test_startup_recovers_interrupted_message_without_loss(service):
 
 def test_restart_resumes_saved_pending_without_duplicate_messages(tmp_path):
     from backend.database import Database, now
-    settings = replace(Settings(), database=tmp_path / 'resume.sqlite3')
+    settings = replace(Settings(), database=tmp_path / 'resume.sqlite3', max_concurrent=1)
     rag = FakeRag()
     with TestClient(create_app(settings, rag)) as client:
         headers, _ = account(client)

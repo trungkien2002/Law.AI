@@ -2,7 +2,9 @@
 
 ## Trạng thái hiện tại
 
-- 29/10/2026: runtimev2 đã chạy trên bridge/backend,18APItests+build đạt;19unit/6compatibility và24ca/16variants có bằng chứng. Public5lượt đạt,68tin cũ giữ nguyên. Sổ lỗi đã cập nhật kết quả và giới hạn; đang lưu mã/deploy bản frontend mới.
+-29/10/2026: đã kích hoạt5lượt model đồng thời ởbackend/bridge/Ollama; kiểm thực5guest,92tin cũ nguyênhash;19backend+3bridge tests đạt. Một ca nội dung vẫnneeds_review, đã phân biệt với kết quả vận hành.
+
+- 29/10/2026: runtimev2 đã chạy trên bridge/backend,18APItests+build đạt;19unit/6compatibility và24ca/16variants có bằng chứng. Public5lượt đạt,68tin cũ giữ nguyên. Sổ lỗi đã cập nhật kết quả và giới hạn; mã đã push và frontend production READY, đã kiểm asset chứa lời tham khảo mới.
 
 - 29/10/2026: hoàn tất báo cáo24lượt chat nhóm (18pháp lý); đã đối chiếu nguồn chính thức và phân tích lỗi RAG/router/kiểm chất lượng. Chỉ tạo báo cáo, chưa sửa hệ thống theo đề xuất; chờ quyết định triển khai.
 
@@ -86,3 +88,12 @@
 - Kiểm thử modelproject19unit+6compatibility vàlegacycase scope đạt.24replay có5đầu vào giống tái dùng,6dòng model/18tool/clarify;16variants đạtworkflow nhưng đã dùng trong phát triển, không gọi độc lập hay chính xác pháp lý.
 - Backend18tests đạt; Vite/TypeScript build đạt. Backup trước cập nhật20261029-134731.sqlite3. Publicsmoke source nghị định, missinginputs, bổ sung176giờ tính909.091đồng, đổi câu trả lương model5278thật2,6giây, alo:5complete/reload10tin.68tin cũ giữ nguyên hashrole/content/status/metadata; không xoá/chuyển chủ dữ liệu. Evidenceoutput/verification/public-runtime-v2.json.
 - Runtime nguồn chọn lọc và kiểm hẹp vẫn có giới hạn; mức phạt chủ thể theo lịch sử chưa đủ nguồn thì báo rõ, không tựdùngNĐ283choquákhứ. Chưa fine-tune; bản mãmodel giữ ở outputs/team_fixes_20261029/release vàmanifest, giữ data/weights/privatechats ngoài GitHub.
+
+- Mã web/backend đã push main bcabab3; Vercel production dpl_97JffYw6GarJXcSHKq5nTuc6FMdM READY, alias lawai-eight.vercel.app. Đã xác nhận bundle production chứa lời tham khảo mới và publichealth200/rag_ready=true. Bridgehealthruntimev2 với mọi loadedcodehash khớp file hiện tại.
+
+
+##29/10/2026 — Tăng5lượt để người dùng test
+- Theo yêu cầu, tăngbackend ThreadPool5, bridgeBoundedSemaphore5; giữmaxpending30/mỗi principal1pending. Giữ tokenizer/log thread-safe. Thêm configs/ollama_serving.json, launcherprocess-only/NoTray, kiểm process vàmodel trước Reconfigure; Start-Team-Test kiểm cấu hình Ollama trước RAG.
+- Backup20261029-142159.sqlite3, dừng lúc0pending. Ollama5parallel,KVq8_0/FlashAttention/context8192/max_loaded1; bridge/backend reload. Runner-np5/-c40960vàslot0–4,bridgepeakactive5được quan sát.
+-19backendtests đạt (5inflight,người6queued,idempotency/owner isolation/lỗi vẫn nhảworker) và3gate/HTTP/JSONLtests đạt. Public tải đầu cold5câu complete12–14giây;assertchất lượng gây scriptdừng vì1ca needs_review, khôngphảilỗiHTTP. Lầnwarm2,6–4,1giây,peak8866MiB,6phiênmỗi2tin và92tin trướcsửa khớp hash.
+- Câu lương tháng thiếu bảng kê bịneeds_review; gửi riêng2,9giây vẫn cùngkếtquả. Giữ cổng vàraw, không nới để đếm5/5đúng luật. Evidenceoutput/verification/parallel5-live.json vàparallel5-single-control.json; modelprojectoutputs/parallel5_20261029/report.md có cấu hình vàgiới hạn đo.

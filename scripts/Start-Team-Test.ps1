@@ -4,6 +4,8 @@ Set-Location -LiteralPath $appRoot
 $modelRoot = Join-Path (Split-Path -Parent $appRoot) 'NIC Finetune AI'
 if (-not (Test-Path -LiteralPath (Join-Path $modelRoot 'scripts\Start-RAG-Service.ps1'))) { throw 'NIC Finetune AI project not found beside Law.AI.' }
 # Run the existing RAG launcher in its own shell so its process environment stays isolated.
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $modelRoot 'scripts\Start-Ollama-Project.ps1') -NoTray
+if ($LASTEXITCODE -ne 0) { throw 'Project Ollama serving configuration is not ready.' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $modelRoot 'scripts\Start-RAG-Service.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'RAG service startup failed.' }
 for ($attempt=0; $attempt -lt 30; $attempt++) {
