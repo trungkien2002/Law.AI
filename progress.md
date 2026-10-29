@@ -2,7 +2,7 @@
 
 ## Trạng thái hiện tại
 
-- 29/10/2026: backend đã kết nối model nic-luat-lao-dong-5278:latest + RAG, lưu lịch sử SQLite theo tài khoản; web Vercel đã hoạt động qua HTTPS tunnel. Code backend main/b9c822e đã push, GitHub tự deploy đúng SHA lên production READY; bản cập nhật vận hành cuối tiếp tục tự deploy qua main.
+- 29/10/2026: backend đã kết nối model nic-luat-lao-dong-5278:latest + RAG, lưu lịch sử SQLite theo tài khoản; web Vercel hoạt động qua HTTPS tunnel. Code backend b9c822e và bản kiểm readiness 2eec6b9 đã push main, GitHub tự deploy production. 10 regression đạt, build/frontend/browser/public smoke đạt; runtime đang chạy, dữ liệu được giữ.
 - Bước tiếp: nhóm đăng ký tài khoản và thử; cần giữ máy/model/backend/tunnel chạy. Nếu muốn hoạt động liên tục, chốt domain/tunnel cố định hoặc máy chủ GPU. Chưa triển khai dịch vụ 24/7, Google, xác minh email/recovery.
 
 ## 29/10/2026 — Kết nối AI, lưu lịch sử và triển khai Vercel
@@ -18,3 +18,4 @@
 - Cloudflared2026.10.5 được tải chính thức và kiểm SHA256 khớp release. Tunnel chỉ tới8000, không mở11434/11435. Đã kiểm launcher Start-Team-Test tái sử dụng dịch vụ/tunnel mà không deploy lặp.
 - Tất cả runtime/DB/QA/session/binary/cache/log đều bị .gitignore; .vercelignore loại backend/scripts/runtime khỏi upload Vercel. README cập nhật hướng dẫn vận hành và giới hạn. Đã push b9c822e, remote SHA khớp, Vercel dpl_5oD3FyAQdAhhzUW3UgJ6hDbJ482p READY với meta.githubCommitSha khớp; bản public đã ẩn Google chưa cấu hình.
 - Kiểm tra SQLite integrity=ok, export6tin không có password hash/session, public smoke sau restart vẫn đọc đáp án/model5278. Health còn kiểm tags Ollama thật để không báo RAG sẵn sàng khi kho model chưa bật/chọn sai; có regression từ chối model460/bridge chọn sai, không fallback.
+- Kiểm cuối: 10 regression đạt (12,76giây), public health rag_ready=true sau restart; script PowerShell parse đạt và launcher Start-Team-Test chạy lại không gây deploy lặp. Working tree sạch sau đồng bộ code; commit2eec6b9 xác nhận remote. Bản cập nhật hồ sơ này không đổi runtime.
