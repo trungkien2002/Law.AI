@@ -30,7 +30,7 @@ watch(() => ui.pageTitle, (title) => {
       <Menu :size="18" aria-hidden="true" />
     </button>
     <h1 class="min-w-0 flex-1 truncate px-1 text-sm font-semibold">{{ ui.pageTitle }}</h1>
-    <span v-if="conversation.pending && route.name === 'chat'" class="hidden text-xs text-ink-muted sm:inline">Đang xử lý</span>
+    <span v-if="conversation.activeBusy && route.name === 'chat'" class="hidden text-xs text-ink-muted sm:inline">Đang xử lý</span>
     <ListenToggle v-if="route.name === 'chat'" />
     <ThemeToggle />
     <RouterLink

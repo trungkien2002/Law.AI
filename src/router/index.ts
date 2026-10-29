@@ -1,6 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { apiConfig } from '@/config/api'
-import { hasStoredBearerToken } from '@/services/tokenState'
 import { useAuthStore } from '@/stores/authStore'
 import { useConversationStore } from '@/stores/conversationStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -23,13 +21,11 @@ export const router = createRouter({
           path: 'chat/:conversationId?',
           name: 'chat',
           component: ChatView,
-          meta: { requiresAuth: true },
         },
         {
           path: 'settings',
           name: 'settings',
           component: SettingsView,
-          meta: { requiresAuth: true },
         },
       ],
     },
@@ -44,25 +40,18 @@ export const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
-  const mustWait = apiConfig.requireAuth || apiConfig.useMock || (apiConfig.authMode === 'bearer' && hasStoredBearerToken())
-  if (mustWait) await auth.restore()
-  else void auth.restore()
-
-  if (apiConfig.requireAuth && to.meta.requiresAuth && !auth.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
+  await auth.restore()
   if (to.meta.guest && auth.isAuthenticated) return { name: 'chat' }
-  if (auth.isAuthenticated || !apiConfig.requireAuth) await useConversationStore().ensureLoaded()
+  await useConversationStore().ensureLoaded()
   return true
 })
 
-window.addEventListener('legalai:unauthorized', () => {
+window.addEventListener('legalai:unauthorized', async () => {
   const auth = useAuthStore()
-  if (!auth.isAuthenticated) return
+  if (!auth.hasSession) return
+  const wasAccount = auth.isAuthenticated
   auth.clearSession()
-  useToastStore().error('Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.')
-  if (apiConfig.requireAuth && router.currentRoute.value.name !== 'login') {
-    const redirect = router.currentRoute.value.fullPath
-    void router.push({ name: 'login', query: { reason: 'expired', redirect } })
-  }
+  await auth.restore(true)
+  useToastStore().info(wasAccount ? 'Phiên đăng nhập đã hết hạn. Bạn vẫn có thể trò chuyện với tư cách khách.' : 'Đã tạo lại phiên trò chuyện.')
+  await useConversationStore().reload()
 })

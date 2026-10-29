@@ -2,13 +2,9 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/common/AppButton.vue'
-import AppModal from '@/components/common/AppModal.vue'
-import { apiConfig } from '@/config/api'
 import { useSpeechSynthesis } from '@/composables/useSpeechSynthesis'
 import { isApiError } from '@/services/apiError'
 import { useAuthStore } from '@/stores/authStore'
-import { useConnectionStore } from '@/stores/connectionStore'
-import { useConversationStore } from '@/stores/conversationStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore, type ThemeMode } from '@/stores/themeStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -19,18 +15,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const settings = useSettingsStore()
 const theme = useThemeStore()
-const connection = useConnectionStore()
-const conversation = useConversationStore()
 const toast = useToastStore()
 const ui = useUiStore()
 const { supported, voices, stop } = useSpeechSynthesis()
 
-const apiUrl = ref(connection.baseUrl)
-const confirmClear = ref(false)
-const confirmImport = ref(false)
 const themeReady = ref(false)
-const busy = ref(false)
-const actionError = ref('')
 const currentPassword = ref('')
 const nextPassword = ref('')
 const passwordBusy = ref(false)
@@ -99,42 +88,13 @@ function chooseTheme(id: ThemeMode) {
 }
 
 watch(() => route.hash, () => void nextTick(scrollToHash))
-watch(() => connection.baseUrl, (value) => {
-  apiUrl.value = value
-})
-
-function saveUrl() {
-  const ok = connection.save(apiUrl.value)
-  if (ok) toast.success('Đã cập nhật địa chỉ API. Yêu cầu tiếp theo sẽ dùng địa chỉ này.')
-}
-
 async function logout() {
   const confirmed = await auth.logout()
   if (confirmed) toast.success('Đã đăng xuất.')
   else toast.error('Đã xóa phiên trên thiết bị này, nhưng máy chủ chưa xác nhận đăng xuất.')
-  await router.push(apiConfig.requireAuth ? '/login' : '/chat')
+  await router.push('/chat')
 }
 
-async function clearHistory() {
-  busy.value = true
-  actionError.value = ''
-  try {
-    await conversation.clearAll()
-    confirmClear.value = false
-    toast.success('Đã xóa hội thoại trong phạm vi lưu trữ hiện tại.')
-    await router.push('/chat')
-  } catch (error) {
-    actionError.value = isApiError(error) ? error.message : 'Không xóa được toàn bộ hội thoại.'
-  } finally {
-    busy.value = false
-  }
-}
-
-function importGuest() {
-  const count = conversation.importGuestHistory()
-  confirmImport.value = false
-  if (count) toast.success(`Đã chuyển ${count} hội thoại khách vào tài khoản trên thiết bị này.`)
-}
 </script>
 
 <template>
@@ -149,7 +109,7 @@ function importGuest() {
           <p class="text-ink-muted">{{ auth.user.email }}</p>
           <p class="mt-2 text-ink-muted">Hội thoại được lưu riêng theo tài khoản trên máy chủ.</p>
           <AppButton class="mt-3" variant="secondary" @click="logout">Đăng xuất</AppButton>
-          <form v-if="!apiConfig.useMock" class="mt-4 space-y-3" @submit.prevent="updatePassword">
+          <form class="mt-4 space-y-3" @submit.prevent="updatePassword">
             <label class="block" for="current-password">Mật khẩu hiện tại</label>
             <input id="current-password" v-model="currentPassword" class="field" type="password" autocomplete="current-password" maxlength="128" required />
             <label class="block" for="new-password">Mật khẩu mới</label>
@@ -159,7 +119,7 @@ function importGuest() {
           </form>
         </div>
         <div v-else class="mt-3 text-sm leading-6 text-ink-muted">
-          <p>Bạn đang dùng với tư cách khách. Hội thoại khách được lưu riêng trên thiết bị này.</p>
+          <p>Bạn có thể hỏi ngay mà không cần đăng nhập. Lịch sử khách được lưu trên máy chủ và mở lại bằng trình duyệt này. Đăng nhập để xem lịch sử trên nhiều thiết bị.</p>
           <div class="mt-3 flex flex-wrap gap-2">
             <RouterLink class="inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-medium text-on-brand" to="/login">Đăng nhập</RouterLink>
             <RouterLink class="inline-flex h-10 items-center rounded-xl border border-line px-4 text-sm font-medium" to="/register">Đăng ký</RouterLink>
@@ -208,47 +168,11 @@ function importGuest() {
         </label>
       </section>
 
-      <section id="conversations" class="rounded-2xl border border-line bg-surface p-4">
-        <h3 class="font-semibold">Hội thoại</h3>
-        <p class="mt-2 text-sm leading-6 text-ink-muted">Lịch sử được lưu {{ apiConfig.historyMode === 'api' ? 'trên máy chủ theo tài khoản. Xóa hội thoại chỉ ẩn khỏi danh sách; bản lưu vẫn được giữ cho đợt thử nghiệm.' : 'trên thiết bị này.' }}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <AppButton variant="danger" :disabled="!conversation.conversations.length" @click="confirmClear = true">Xóa toàn bộ hội thoại</AppButton>
-          <AppButton v-if="conversation.guestImportCount" variant="secondary" @click="confirmImport = true">Chuyển hội thoại khách vào tài khoản này</AppButton>
-        </div>
-        <p v-if="actionError" class="mt-2 text-sm text-danger-text" role="alert">{{ actionError }}</p>
-      </section>
-
-      <section id="connection" class="rounded-2xl border border-line bg-surface p-4">
-        <h3 class="font-semibold">Kết nối backend</h3>
-        <dl class="mt-3 space-y-1 text-sm text-ink-muted">
-          <div>Chế độ demo: {{ apiConfig.useMock ? 'đang bật' : 'đang tắt' }}</div>
-          <div>Xác thực: {{ apiConfig.authMode === 'bearer' ? 'Bearer token' : 'cookie' }}</div>
-          <div>Bắt buộc đăng nhập: {{ apiConfig.requireAuth ? 'có' : 'không' }}</div>
-          <div>Lịch sử: {{ apiConfig.historyMode === 'api' ? 'API' : 'LocalStorage' }}</div>
-        </dl>
-        <label class="mb-1.5 mt-4 block text-sm font-medium" for="api-url">Địa chỉ API</label>
-        <input id="api-url" v-model="apiUrl" class="field" inputmode="url" autocomplete="off" spellcheck="false" :disabled="!apiConfig.allowBaseUrlOverride" />
-        <p class="mt-2 text-xs leading-5 text-ink-muted">{{ apiConfig.allowBaseUrlOverride ? 'Không nhập khóa bí mật vào địa chỉ API.' : 'Kết nối đã được người quản lý cấu hình cho bản web này.' }}</p>
-        <p v-if="connection.error" class="mt-2 text-sm text-danger-text" role="alert">{{ connection.error }}</p>
-        <div v-if="apiConfig.allowBaseUrlOverride" class="mt-3 flex flex-wrap gap-2">
-          <AppButton @click="saveUrl">Lưu địa chỉ</AppButton>
-          <AppButton v-if="connection.usingOverride" variant="secondary" @click="connection.reset()">Dùng địa chỉ từ .env</AppButton>
-        </div>
+      <section id="history" class="rounded-2xl border border-line bg-surface p-4">
+        <h3 class="font-semibold">Lưu lịch sử</h3>
+        <p class="mt-2 text-sm leading-6 text-ink-muted">Câu hỏi và câu trả lời tự động được lưu. Nếu đăng nhập hoặc tạo tài khoản, các cuộc chat khách hiện có sẽ chuyển vào tài khoản của bạn.</p>
       </section>
     </div>
 
-    <AppModal :open="confirmClear" title="Xóa toàn bộ hội thoại?" description="Ứng dụng sẽ hỏi lại đúng một lần ở hộp thoại này." @close="confirmClear = false">
-      <p class="text-sm leading-6 text-ink-muted">{{ apiConfig.historyMode === 'api' ? 'Các cuộc trò chuyện sẽ được ẩn khỏi danh sách. Bản lưu máy chủ vẫn được giữ cho đợt thử nghiệm.' : 'Các cuộc trò chuyện trên thiết bị sẽ bị xóa.' }}</p>
-      <template #footer>
-        <AppButton variant="secondary" @click="confirmClear = false">Hủy</AppButton>
-        <AppButton variant="danger" :loading="busy" @click="clearHistory">Xóa</AppButton>
-      </template>
-    </AppModal>
-    <AppModal :open="confirmImport" title="Chuyển hội thoại khách?" description="Bản sao được lưu trong tài khoản trên thiết bị này. Danh sách khách sau đó được xóa khỏi thiết bị." @close="confirmImport = false">
-      <template #footer>
-        <AppButton variant="secondary" @click="confirmImport = false">Hủy</AppButton>
-        <AppButton @click="importGuest">Chuyển</AppButton>
-      </template>
-    </AppModal>
   </div>
 </template>

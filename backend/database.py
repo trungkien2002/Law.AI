@@ -70,6 +70,13 @@ class Database:
             db.execute('PRAGMA journal_mode=WAL')
             db.execute('PRAGMA synchronous=FULL')
             db.executescript(SCHEMA)
+            # Additive migrations retain every existing account and conversation.
+            if 'is_guest' not in {r['name'] for r in db.execute('PRAGMA table_info(users)')}:
+                db.execute('ALTER TABLE users ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0')
+            columns = {r['name'] for r in db.execute('PRAGMA table_info(messages)')}
+            for column in ('started_at', 'completed_at'):
+                if column not in columns:
+                    db.execute(f'ALTER TABLE messages ADD COLUMN {column} TEXT')
             # Preserve interrupted work, never silently lose pending questions.
             db.execute("UPDATE messages SET status='error',error_message=? WHERE role='assistant' AND status='processing'", ('Máy chủ đã khởi động lại. Câu hỏi vẫn được lưu; bạn có thể thử lại.',))
 
@@ -79,9 +86,22 @@ class Database:
         db.execute('INSERT INTO audit(created_at,event,user_id,object_id) VALUES(?,?,?,?)', (now(), event, user_id, object_id))
 
 
-def message_json(row):
+def message_json(row, queue_position=None):
     meta = json.loads(row['metadata'])
+    created = datetime.fromisoformat(row['created_at'])
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    elapsed = max(0, (datetime.now(timezone.utc) - created).total_seconds())
+    duration = None
+    if row['completed_at']:
+        duration = max(0, (datetime.fromisoformat(row['completed_at']) - created).total_seconds())
+    processing = None
+    if row['status'] == 'processing':
+        processing = dict(phase='generating' if row['started_at'] else 'queued',
+                          queue_position=queue_position, elapsed_seconds=round(elapsed, 1),
+                          started_at=row['started_at'], thinking_supported=False)
     return dict(id=row['id'], role=row['role'], content=row['content'], status=row['status'],
                 created_at=row['created_at'], sources=meta.get('sources', []),
                 error_message=row['error_message'], feedback=row['feedback'],
-                feedback_synced=bool(row['feedback']), quality=meta.get('quality', {}))
+                feedback_synced=bool(row['feedback']), quality=meta.get('quality', {}),
+                processing=processing, duration_seconds=round(duration, 1) if duration is not None else None)

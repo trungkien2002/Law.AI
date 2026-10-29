@@ -2,8 +2,8 @@
 
 ## Trạng thái hiện tại
 
-- 29/10/2026: backend đã kết nối model nic-luat-lao-dong-5278:latest + RAG, lưu lịch sử SQLite theo tài khoản; web Vercel hoạt động qua HTTPS tunnel. Code backend b9c822e và bản kiểm readiness 2eec6b9 đã push main, GitHub tự deploy production. 10 regression đạt, build/frontend/browser/public smoke đạt; runtime đang chạy, dữ liệu được giữ.
-- Bước tiếp: nhóm đăng ký tài khoản và thử; cần giữ máy/model/backend/tunnel chạy. Nếu muốn hoạt động liên tục, chốt domain/tunnel cố định hoặc máy chủ GPU. Chưa triển khai dịch vụ 24/7, Google, xác minh email/recovery.
+- 29/10/2026: đã sửa web dùng API thật tự động, khách vào là hỏi được và lưu lịch sử server. Tài khoản tùy chọn; login/signup giữ chat khách. Cài đặt đã bỏ xóa toàn bộ/API/demo; có trạng thái xử lý, hàng đợi và đồng hồ thời gian thật. Backend live đã nâng cấp,16regression và build đạt; frontend production READY trên Vercel, browser public đã kiểm khách hỏi thật/reload/đăng ký giữ lịch sử. Đã chuẩn bị đồng bộ mã nguồn qua main.
+- Bước tiếp: nhóm mở web hỏi ngay, đăng nhập nếu cần đồng bộ nhiều thiết bị. Khách cần giữ dữ liệu trình duyệt để mở lại phiên. Máy/model/backend/tunnel vẫn phải chạy; chưa dịch vụ24/7 hoặc luồng thinking riêng.
 
 ## 29/10/2026 — Kết nối AI, lưu lịch sử và triển khai Vercel
 
@@ -19,3 +19,16 @@
 - Tất cả runtime/DB/QA/session/binary/cache/log đều bị .gitignore; .vercelignore loại backend/scripts/runtime khỏi upload Vercel. README cập nhật hướng dẫn vận hành và giới hạn. Đã push b9c822e, remote SHA khớp, Vercel dpl_5oD3FyAQdAhhzUW3UgJ6hDbJ482p READY với meta.githubCommitSha khớp; bản public đã ẩn Google chưa cấu hình.
 - Kiểm tra SQLite integrity=ok, export6tin không có password hash/session, public smoke sau restart vẫn đọc đáp án/model5278. Health còn kiểm tags Ollama thật để không báo RAG sẵn sàng khi kho model chưa bật/chọn sai; có regression từ chối model460/bridge chọn sai, không fallback.
 - Kiểm cuối: 10 regression đạt (12,76giây), public health rag_ready=true sau restart; script PowerShell parse đạt và launcher Start-Team-Test chạy lại không gây deploy lặp. Working tree sạch sau đồng bộ code; commit2eec6b9 xác nhận remote. Bản cập nhật hồ sơ này không đổi runtime.
+
+
+## 29/10/2026 — Hỏi ngay không đăng nhập, bỏ demo và hiển thị thời gian
+
+- Yêu cầu mới: cấu hình API sẵn, bỏ xóa chat trong Cài đặt, bỏ chức năng demo thay bằng thực, cho cả khách/tài khoản hỏi và lưu, thêm thinking hoặc thời gian xử lý. Dùng component/bộ màu Vue3/Tailwind4 sẵn có, không đổi giao diện tổng thể.
+- Migration thêm users.is_guest và messages.started_at/completed_at; phiên khách capability256-bit riêng365ngày. Auth/login/register claim đúng phiên khách còn hiệu lực trong transaction và thu hồi phiên cũ; đăng xuất tạo khách mới. Có Web Locks cho bootstrap nhiều tab và không xóa token tài khoản mới bởi một request guest cũ.
+- Xóa code/banner/mock backend, Google/profile local fallback, local-history, connection override và các cờ demo. Chỉ gọi API thật; account tùy chọn. Bỏ nguyên khối API/kỹ thuật/xóa hàng loạt trong Cài đặt, giữ giao diện/giọng nói/tài khoản và mô tả tự lưu. Menu từng chat vẫn đổi tên/ẩn.
+- API trả phase queued/generating, số lượt trước, elapsed và duration; UI spinner+đồng hồ, completion time. Model non-thinking được đối chiếu model card Qwen3-4B-Instruct-2507; không tạo nội dung thinking hoặc phần trăm giả.
+- 16APIregression đạt (25,60giây), TypeScript/Vite build đạt. Trước/sau migration live:6tin giữ nguyên SHA256 nội dung; đã backup riêng. Browser khách local vào/chat không login, hỏi model thật, chụp timer00:04, reload nhận đáp án/time00:10. Login QA giữ chat khách, logout trở lại/chat trống; browser khách khác không thấy chat người khác. Cài đặt được assert không có API/backend/demo/xóa toàn bộ. Không có console error (chỉ verbose gợi ý autocomplete của trình duyệt).
+- Hồ sơ bằng chứng local trong output/playwright/guest-processing.png, guest-settings.png và output/verification; không commit token/QA/database. Không thay model/trọng số/RAG. README hướng dẫn đã cập nhật theo luồng thực tế.
+
+- Production CLI deploy dpl_7YHQRV5k1w9mSfKWViVnCyS7hjjw READY. Browser public mới vào/chat không login, hỏi model5278 có nguồn và timestamp server07:55:12→07:55:17, duration00:05; reload giữ chat. Đăng ký mới từ guest giữ nguyên hội thoại và thu hồi guest token. Cài đặt public clean; console không error/warning; tài khoản QA cũ vẫn đọc4tin qua public smoke. Bằng chứng output/playwright/public-guest-processing.png và output/verification/guest-real-model.json.
+- MCP Vercel đã nạp: search documentation thành công, list_teams trả0team; không dùng kết quả này để suy đoán quyền project hoặc thay đổi cấu hình. Deploy vẫn qua CLI đã xác thực scope trungkien2002s-projects.

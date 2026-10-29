@@ -101,7 +101,7 @@ defineExpose({ focus })
           v-if="pending"
           type="button"
           class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-on-brand"
-          aria-label="Dừng tạo câu trả lời"
+          aria-label="Dừng chờ câu trả lời"
           @click="emit('stop')"
         >
           <Square :size="16" aria-hidden="true" />
@@ -118,6 +118,6 @@ defineExpose({ focus })
       </div>
     </div>
     <p v-if="voiceError" class="px-2 pb-1 text-sm text-danger-text" role="alert">{{ voiceError }}</p>
-    <p v-if="pending" class="px-2 pb-1 text-xs text-ink-muted">Đang chờ phản hồi. Bạn có thể dừng yêu cầu.</p>
+    <p v-if="pending" class="px-2 pb-1 text-xs text-ink-muted">Câu trả lời tự động được lưu, kể cả khi bạn dừng chờ hoặc rời trang.</p>
   </form>
 </template>

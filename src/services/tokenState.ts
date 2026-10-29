@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'legalai.auth.token'
+const GUEST_KEY = 'legalai.guest.token'
 
 let memoryToken: string | null = null
 let sessionActive = false
@@ -45,12 +46,25 @@ export function writeStoredToken(token: string, remember: boolean) {
   memoryToken = token
 }
 
-export function clearStoredToken() {
+export function clearStoredToken(expectedToken?: string) {
   memoryToken = null
   try {
-    sessionStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(TOKEN_KEY)
+    for (const storage of [sessionStorage, localStorage]) {
+      if (!expectedToken || storage.getItem(TOKEN_KEY) === expectedToken) storage.removeItem(TOKEN_KEY)
+    }
   } catch {
     // Bỏ qua khi trình duyệt chặn bộ nhớ.
   }
+}
+
+export function readGuestToken() {
+  try { return localStorage.getItem(GUEST_KEY) } catch { return null }
+}
+export function writeGuestToken(token: string) {
+  // Only the opaque guest capability is stored; history stays server-side.
+  try { localStorage.setItem(GUEST_KEY, token) } catch { /* Storage may be unavailable. */ }
+  memoryToken = token
+}
+export function clearGuestToken() {
+  try { localStorage.removeItem(GUEST_KEY) } catch { /* Ignore unavailable storage. */ }
 }

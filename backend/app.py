@@ -34,12 +34,14 @@ class Input(BaseModel):
 class Login(Input):
     username: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+    guest_token: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{43}$')
 
 
 class Register(Input):
     name: str = Field(min_length=2, max_length=100)
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=15, max_length=128)
+    guest_token: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{43}$')
 
     @field_validator('email')
     @classmethod
@@ -167,12 +169,13 @@ def create_app(settings=None, rag=None):
     def user(request: Request):
         digest = token_hash(bearer(request))
         with db.connect(write=True) as con:
-            row = con.execute('SELECT u.id,u.name,u.email,s.expires_at,s.last_seen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?', (digest,)).fetchone()
+            row = con.execute('SELECT u.id,u.name,u.email,u.is_guest,s.expires_at,s.last_seen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?', (digest,)).fetchone()
             current = time.time()
-            if not row or row['expires_at'] <= current or row['last_seen'] < current - settings.idle_seconds:
+            idle = settings.guest_session_seconds if row and row['is_guest'] else settings.idle_seconds
+            if not row or row['expires_at'] <= current or row['last_seen'] < current - idle:
                 raise HTTPException(401, 'Phiên đăng nhập hết hạn.')
             con.execute('UPDATE sessions SET last_seen=? WHERE token_hash=?', (current, digest))
-            return {k: row[k] for k in ('id', 'name', 'email')}
+            return dict(**{k: row[k] for k in ('id', 'name', 'email')}, is_guest=bool(row['is_guest']))
 
     def throttle(request, action, limit, seconds=900, account=''):
         ip = request.client.host if request.client else 'unknown'
@@ -189,9 +192,36 @@ def create_app(settings=None, rag=None):
             raise HTTPException(404, 'Không tìm thấy hội thoại.')
         return row
 
+    def serialized_message(con, row):
+        ahead = None
+        if row['status'] == 'processing' and not row['started_at']:
+            ahead = con.execute("SELECT count(*) FROM messages WHERE status='processing' AND seq < ?", (row['seq'],)).fetchone()[0]
+        return message_json(row, ahead)
+
     def envelope(con, conversation_id, message_id):
         row = con.execute('SELECT * FROM messages WHERE id=? AND conversation_id=?', (message_id, conversation_id)).fetchone()
-        return dict(conversation_id=conversation_id, message=message_json(row))
+        return dict(conversation_id=conversation_id, message=serialized_message(con, row))
+
+    def claim_guest_history(con, guest_token, account_id):
+        if not guest_token:
+            return
+        # ASVS 8.2.2/7.2.4: only possession of a valid guest session grants transfer.
+        guest = con.execute('SELECT u.id,s.expires_at,s.last_seen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND u.is_guest=1', (token_hash(guest_token),)).fetchone()
+        current = time.time()
+        if guest and guest['expires_at'] > current and guest['last_seen'] > current - settings.guest_session_seconds:
+            con.execute('UPDATE conversations SET user_id=? WHERE user_id=?', (account_id, guest['id']))
+            con.execute('DELETE FROM sessions WHERE user_id=?', (guest['id'],))
+            db.audit(con, 'guest_history_claimed', account_id, guest['id'])
+
+    @app.post('/api/auth/guest', status_code=201)
+    def guest_session(request: Request):
+        throttle(request, 'guest-session', 120, 3600)
+        guest_id = secrets.token_hex(16)
+        with db.connect(write=True) as con:
+            con.execute('INSERT INTO users(id,name,email,password_hash,created_at,is_guest) VALUES(?,?,?,?,?,1)',
+                        (guest_id, 'Khách', guest_id + '@guest.invalid', '!guest-no-password', now()))
+            token = create_session(con, guest_id, settings, guest=True)
+        return dict(guest_id=guest_id, access_token=token, user=None)
 
     @app.get('/api/health')
     def health():
@@ -209,9 +239,10 @@ def create_app(settings=None, rag=None):
         result = dict(id=secrets.token_hex(16), name=payload.name.strip(), email=payload.email)
         with db.connect(write=True) as con:
             try:
-                con.execute('INSERT INTO users VALUES(?,?,?,?,?)', (result['id'], result['name'], result['email'], encoded, now()))
+                con.execute('INSERT INTO users(id,name,email,password_hash,created_at) VALUES(?,?,?,?,?)', (result['id'], result['name'], result['email'], encoded, now()))
             except sqlite3.IntegrityError:
                 raise HTTPException(400, 'Không thể tạo tài khoản với thông tin này. Thử đăng nhập hoặc liên hệ quản lý.') from None
+            claim_guest_history(con, payload.guest_token, result['id'])
             token = create_session(con, result['id'], settings)
             db.audit(con, 'register', result['id'])
         return dict(user=result, access_token=token)
@@ -222,11 +253,12 @@ def create_app(settings=None, rag=None):
         throttle(request, 'login-global', 60)
         throttle(request, 'login', 10, account=email)
         with db.connect() as con:
-            row = con.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
+            row = con.execute('SELECT * FROM users WHERE email=? AND is_guest=0', (email,)).fetchone()
         valid = verify_password(payload.password, row['password_hash'] if row else dummy_password)
         with db.connect(write=True) as con:
             db.audit(con, 'login_success' if row and valid else 'login_failure', row['id'] if row else None)
             if row and valid:
+                claim_guest_history(con, payload.guest_token, row['id'])
                 token = create_session(con, row['id'], settings)
         if not row or not valid:
             raise HTTPException(401, 'Email hoặc mật khẩu chưa đúng.')
@@ -234,7 +266,9 @@ def create_app(settings=None, rag=None):
 
     @app.get('/api/auth/me')
     def me(owner=Depends(user)):
-        return {'user': owner}
+        if owner['is_guest']:
+            return dict(user=None, guest_id=owner['id'])
+        return {'user': {k: owner[k] for k in ('id', 'name', 'email')}}
 
     @app.post('/api/auth/logout')
     def logout(request: Request, owner=Depends(user)):
@@ -246,6 +280,8 @@ def create_app(settings=None, rag=None):
 
     @app.post('/api/auth/password')
     def change_password(payload: ChangePassword, request: Request, owner=Depends(user)):
+        if owner['is_guest']:
+            raise HTTPException(403, 'Chỉ tài khoản đã đăng ký mới có mật khẩu.')
         throttle(request, 'password', 5, account=owner['id'])
         check_password(payload.new_password)
         with db.connect() as con:
@@ -259,11 +295,6 @@ def create_app(settings=None, rag=None):
             token = create_session(con, owner['id'], settings)
             db.audit(con, 'password_changed', owner['id'])
         return dict(user=owner, access_token=token)
-
-    @app.post('/api/auth/google')
-    def google_unavailable():
-        # No local profile may masquerade as a server-authenticated account.
-        raise HTTPException(501, 'Đăng nhập Google chưa được cấu hình. Hãy dùng email và mật khẩu.')
 
     @app.get('/api/conversations')
     def list_conversations(limit: int = 100, offset: int = 0, owner=Depends(user)):
@@ -287,7 +318,8 @@ def create_app(settings=None, rag=None):
         with db.connect() as con:
             row = owned(con, conversation_id, owner['id'])
             messages = con.execute('SELECT * FROM messages WHERE conversation_id=? ORDER BY seq', (conversation_id,)).fetchall()
-        return dict(**{k: row[k] for k in ('id', 'title', 'created_at', 'updated_at')}, title_edited=bool(row['title_edited']), messages=[message_json(x) for x in messages])
+            result = [serialized_message(con, x) for x in messages]
+        return dict(**{k: row[k] for k in ('id', 'title', 'created_at', 'updated_at')}, title_edited=bool(row['title_edited']), messages=result)
 
     @app.patch('/api/conversations/{conversation_id}')
     def rename(conversation_id: str, payload: Title, owner=Depends(user)):
@@ -306,6 +338,8 @@ def create_app(settings=None, rag=None):
 
     def generate(conversation_id, assistant_id, question):
         try:
+            with db.connect(write=True) as con:
+                con.execute('UPDATE messages SET started_at=? WHERE id=?', (now(), assistant_id))
             with db.connect() as con:
                 row = con.execute('SELECT seq FROM messages WHERE id=?', (assistant_id,)).fetchone()
                 history = con.execute("SELECT role,content FROM messages WHERE conversation_id=? AND seq < ? AND status='complete' ORDER BY seq DESC LIMIT 40", (conversation_id, row['seq'] - 1)).fetchall()
@@ -323,17 +357,19 @@ def create_app(settings=None, rag=None):
             if not isinstance(answer, str) or not answer.strip():
                 raise ModelUnavailable('Dịch vụ AI trả về nội dung trống.')
             with db.connect(write=True) as con:
-                con.execute("UPDATE messages SET content=?,status='complete',metadata=?,error_message=NULL WHERE id=?", (answer, json.dumps(metadata, ensure_ascii=False), assistant_id))
+                con.execute("UPDATE messages SET content=?,status='complete',metadata=?,error_message=NULL,completed_at=? WHERE id=?", (answer, json.dumps(metadata, ensure_ascii=False), now(), assistant_id))
                 con.execute('UPDATE conversations SET updated_at=? WHERE id=?', (now(), conversation_id))
         except Exception as error:
             public = str(error) if isinstance(error, ModelUnavailable) else 'Không xử lý được câu hỏi. Nội dung đã được lưu để bạn thử lại.'
             log.warning('Inference failed for message %s: %s', assistant_id, type(error).__name__)
             with db.connect(write=True) as con:
-                con.execute("UPDATE messages SET status='error',error_message=? WHERE id=?", (public, assistant_id))
+                con.execute("UPDATE messages SET status='error',error_message=?,completed_at=? WHERE id=?", (public, now(), assistant_id))
 
     @app.post('/api/chat', status_code=202)
     def chat(payload: Chat, request: Request, owner=Depends(user)):
         throttle(request, 'chat', 60, 3600, owner['id'])
+        if owner['is_guest']:
+            throttle(request, 'guest-chat-ip', 120, 3600)
         with db.connect(write=True) as con:
             owned(con, payload.conversation_id, owner['id'])
             existing = con.execute("SELECT * FROM messages WHERE conversation_id=? AND request_id=? AND role='assistant'", (payload.conversation_id, payload.request_id)).fetchone()
@@ -363,7 +399,7 @@ def create_app(settings=None, rag=None):
             row = con.execute("SELECT m.* FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.role='assistant' AND c.user_id=? AND c.archived_at IS NULL", (message_id, owner['id'])).fetchone()
             if not row:
                 raise HTTPException(404, 'Không tìm thấy câu trả lời.')
-            return dict(conversation_id=row['conversation_id'], message=message_json(row))
+            return dict(conversation_id=row['conversation_id'], message=serialized_message(con, row))
 
     @app.post('/api/feedback')
     def feedback(payload: Feedback, owner=Depends(user)):

@@ -4,7 +4,6 @@ import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AuthLayout from '@/components/account/AuthLayout.vue'
 import AppButton from '@/components/common/AppButton.vue'
-import { apiConfig } from '@/config/api'
 import { useAuthStore } from '@/stores/authStore'
 
 const auth = useAuthStore()
@@ -48,9 +47,6 @@ async function submit() {
   <AuthLayout>
     <h1 class="text-2xl font-semibold">Tạo tài khoản</h1>
     <p class="mt-2 text-sm leading-6 text-ink-muted">Tạo tài khoản riêng để xem lại hội thoại trên các thiết bị. Câu hỏi và câu trả lời được lưu trên máy chủ phục vụ thử nghiệm của nhóm.</p>
-    <p v-if="apiConfig.useMock" class="mt-3 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
-      Chế độ demo tạo phiên cục bộ. Mật khẩu không được lưu.
-    </p>
     <form class="mt-6 space-y-4" @submit.prevent="submit">
       <div>
         <label class="mb-1.5 block text-sm font-medium" for="register-name">Họ tên</label>
@@ -81,5 +77,6 @@ async function submit() {
       Đã có tài khoản?
       <RouterLink class="font-medium text-brand-text" to="/login">Đăng nhập</RouterLink>
     </p>
+    <RouterLink class="mt-3 inline-block text-sm text-ink-muted" to="/chat">Tiếp tục trò chuyện không đăng nhập</RouterLink>
   </AuthLayout>
 </template>

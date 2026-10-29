@@ -16,6 +16,7 @@ class Settings:
     registration: bool = field(default_factory=lambda: os.getenv('LAWAI_REGISTRATION', 'true').lower() == 'true')
     session_seconds: int = 7 * 86400
     idle_seconds: int = 86400
+    guest_session_seconds: int = 365 * 86400
     max_pending: int = 30
     rag_timeout: float = 1250
     dist: Path = ROOT / 'dist'

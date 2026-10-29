@@ -29,15 +29,16 @@ def token_hash(token):
     return hashlib.sha256(token.encode('ascii')).hexdigest()
 
 
-def create_session(db, user_id, settings):
+def create_session(db, user_id, settings, guest=False):
     # ASVS 7.2.1–7.2.4: opaque CSPRNG session; only its digest is stored.
     token = secrets.token_urlsafe(32)
     current = time.time()
-    db.execute('DELETE FROM sessions WHERE expires_at < ? OR last_seen < ?', (current, current - settings.idle_seconds))
+    db.execute('DELETE FROM sessions WHERE expires_at < ?', (current,))
     rows = db.execute('SELECT token_hash FROM sessions WHERE user_id=? ORDER BY last_seen DESC', (user_id,)).fetchall()
     for row in rows[4:]:  # at most five sessions per account
         db.execute('DELETE FROM sessions WHERE token_hash=?', (row['token_hash'],))
-    db.execute('INSERT INTO sessions VALUES(?,?,?,?)', (token_hash(token), user_id, current + settings.session_seconds, current))
+    lifetime = settings.guest_session_seconds if guest else settings.session_seconds
+    db.execute('INSERT INTO sessions VALUES(?,?,?,?)', (token_hash(token), user_id, current + lifetime, current))
     return token
 
 

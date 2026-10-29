@@ -9,7 +9,6 @@ import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import BrandMark from '@/components/common/BrandMark.vue'
 import { isApiError } from '@/services/apiError'
-import { apiConfig } from '@/config/api'
 import { useAuthStore } from '@/stores/authStore'
 import { useConversationStore } from '@/stores/conversationStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -181,7 +180,7 @@ async function confirmDialog() {
     <AppModal
       :open="dialog?.mode === 'delete'"
       title="Xóa cuộc trò chuyện?"
-      :description="apiConfig.historyMode === 'api' ? 'Hội thoại sẽ được ẩn khỏi danh sách. Bản lưu máy chủ vẫn được giữ cho đợt thử nghiệm.' : 'Hội thoại sẽ bị xóa khỏi thiết bị này.'"
+      description="Hội thoại sẽ được ẩn khỏi danh sách. Bản lưu trên máy chủ vẫn được giữ."
       @close="dialog = null"
     >
       <p class="text-sm leading-6 text-ink-muted">“{{ dialog?.title }}” sẽ không còn trong danh sách. Thao tác này không hoàn tác.</p>

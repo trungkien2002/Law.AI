@@ -19,5 +19,4 @@ export interface RegisterPayload {
 export interface AuthSession {
   user: User
   accessToken?: string
-  localOnly?: boolean
 }

@@ -8,18 +8,6 @@ function joinUrl(base: string, path: string) {
   return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
 }
 
-function readCookie(name: string) {
-  if (!name || typeof document === 'undefined') return null
-  const prefix = `${name}=`
-  const found = document.cookie.split('; ').find((row) => row.startsWith(prefix))
-  if (!found) return null
-  try {
-    return decodeURIComponent(found.slice(prefix.length))
-  } catch {
-    return null
-  }
-}
-
 function cleanServerMessage(value: unknown) {
   if (!isRecord(value)) return null
   const raw = value.message ?? value.detail
@@ -95,18 +83,9 @@ const client = axios.create({
 })
 
 client.interceptors.request.use((config) => {
-  config.withCredentials = apiConfig.withCredentials
-  if (apiConfig.authMode === 'bearer') {
-    const token = getMemoryToken()
-    if (token) config.headers.Authorization = `Bearer ${token}`
-  }
-  if (apiConfig.csrfCookie && apiConfig.csrfHeader) {
-    const method = (config.method ?? 'get').toLowerCase()
-    if (!['get', 'head', 'options'].includes(method)) {
-      const csrf = readCookie(apiConfig.csrfCookie)
-      if (csrf) config.headers[apiConfig.csrfHeader] = csrf
-    }
-  }
+  config.withCredentials = false
+  const token = getMemoryToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
@@ -115,7 +94,7 @@ client.interceptors.response.use(
   (error: AxiosError) => {
     const url = error.config?.url ?? ''
     const isAuthProbe = ['/auth/login', '/auth/register', '/auth/me'].some((path) => url.includes(path))
-    if (error.response?.status === 401 && !isAuthProbe) {
+    if (error.response?.status === 401 && !isAuthProbe && error.config?.headers?.Authorization === `Bearer ${getMemoryToken()}`) {
       noteUnauthorized()
       window.dispatchEvent(new CustomEvent('legalai:unauthorized'))
     }

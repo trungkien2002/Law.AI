@@ -11,11 +11,17 @@ import { DISCLAIMER } from '@/constants/content'
 import { useSpeechSynthesis } from '@/composables/useSpeechSynthesis'
 import { useConversationStore } from '@/stores/conversationStore'
 import { useUiStore } from '@/stores/uiStore'
+import { useAuthStore } from '@/stores/authStore'
 
 const route = useRoute()
 const router = useRouter()
 const conversation = useConversationStore()
 const ui = useUiStore()
+const auth = useAuthStore()
+async function reconnect() {
+  await auth.restore(true)
+  await conversation.reload()
+}
 const { stop } = useSpeechSynthesis()
 const composer = ref<{ focus: () => void } | null>(null)
 const suggestionNote = ref('')
@@ -67,7 +73,10 @@ function submit() {
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <div class="sr-only" aria-live="polite">{{ conversation.liveStatus }}</div>
-    <div v-if="missing" class="grid flex-1 place-items-center px-4 text-center">
+    <div v-if="!auth.hasSession && auth.error" class="grid flex-1 place-items-center px-4">
+      <ErrorMessage :message="auth.error" retryable @retry="reconnect" />
+    </div>
+    <div v-else-if="missing" class="grid flex-1 place-items-center px-4 text-center">
       <div>
         <h2 class="text-lg font-semibold">Không tìm thấy hội thoại</h2>
         <p class="mt-2 text-sm text-ink-muted">Hội thoại này không thuộc dữ liệu đang mở trên thiết bị này.</p>
@@ -88,7 +97,7 @@ function submit() {
         <ChatInput
           ref="composer"
           :model-value="conversation.draft"
-          :pending="conversation.pending"
+          :pending="conversation.activeBusy"
           @update:model-value="conversation.setDraft"
           @submit="submit"
           @stop="conversation.stop()"

@@ -1,7 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { ChatMessage, Conversation, FeedbackRating } from '@/types/chat'
-import { apiConfig } from '@/config/api'
 import { ApiError, isApiError } from '@/services/apiError'
 import { sendChat, waitForChat } from '@/services/chatService'
 import {
@@ -12,7 +11,6 @@ import {
   renameConversation,
 } from '@/services/conversationService'
 import { sendFeedback } from '@/services/feedbackService'
-import { readHistory, writeHistory } from '@/services/localHistory'
 import { useAuthStore } from '@/stores/authStore'
 import { useToastStore } from '@/stores/toastStore'
 import { groupConversations } from '@/utils/datetime'
@@ -41,7 +39,7 @@ function blankConversation(): Conversation {
 
 export const useConversationStore = defineStore('conversation', () => {
   const auth = useAuthStore()
-  const ownerId = computed(() => ownerStorageId(auth.user?.id ?? null))
+  const ownerId = computed(() => ownerStorageId(auth.sessionId))
   const conversations = ref<Conversation[]>([])
   const activeId = ref<string | null>(null)
   const drafts = ref<Record<string, string>>({})
@@ -52,15 +50,15 @@ export const useConversationStore = defineStore('conversation', () => {
   const loadError = ref('')
   const loadedOwner = ref('')
   const liveStatus = ref('')
-  const historyVersion = ref(0)
   const hydratingIds = ref<Record<string, boolean>>({})
   const hydrateErrors = ref<Record<string, string>>({})
   let abortController: AbortController | null = null
   let inflight: { owner: string, task: Promise<void> } | null = null
-  let quotaNotified = false
   const resumed = new Set<string>()
+  const monitors = new Map<string, AbortController>()
 
   const activeConversation = computed(() => conversations.value.find((item) => item.id === activeId.value) ?? null)
+  const activeBusy = computed(() => pending.value || !!activeConversation.value?.messages.some((m) => m.status === 'processing'))
   const draft = computed(() => drafts.value[draftKey(activeId.value)] ?? '')
   const filteredConversations = computed(() => {
     const query = fold(search.value.trim())
@@ -72,25 +70,6 @@ export const useConversationStore = defineStore('conversation', () => {
     })
   })
   const groupedConversations = computed(() => groupConversations(filteredConversations.value))
-  const guestImportCount = computed(() => {
-    historyVersion.value
-    if (apiConfig.historyMode !== 'local' || ownerId.value === 'guest') return 0
-    return readHistory('guest').length
-  })
-
-  function persist(owner: string) {
-    if (apiConfig.historyMode !== 'local') return
-    if (ownerId.value !== owner || !ready.value) return
-    try {
-      writeHistory(owner, conversations.value)
-    } catch {
-      if (!quotaNotified) {
-        quotaNotified = true
-        useToastStore().error('Không thể lưu thêm lịch sử vì bộ nhớ trình duyệt đã đầy.')
-      }
-    }
-  }
-
   function findMessage(messageId: string) {
     for (const conversation of conversations.value) {
       const message = conversation.messages.find((item) => item.id === messageId)
@@ -124,7 +103,7 @@ export const useConversationStore = defineStore('conversation', () => {
   }
 
   async function ensureRemote(conversation: Conversation) {
-    if (apiConfig.historyMode !== 'api' || conversation.remoteCreated) return
+    if (conversation.remoteCreated) return
     const created = await createConversation(conversation.title)
     conversation.remoteCreated = true
     adoptId(conversation, created.id)
@@ -138,16 +117,22 @@ export const useConversationStore = defineStore('conversation', () => {
     let ok = false
     try {
       await ensureRemote(conversation)
-      const result = await sendChat({ conversation_id: conversation.id, message: content }, controller.signal)
+      const result = await sendChat({ conversation_id: conversation.id, message: content }, controller.signal, (progress) => {
+        if (ownerId.value !== ownerAtStart) return
+        assistant.id = progress.id
+        assistant.createdAt = progress.createdAt
+        assistant.processing = progress.processing
+      })
       if (ownerId.value !== ownerAtStart) return false
       adoptId(conversation, result.conversationId)
       if (result.id && !conversation.messages.some((item) => item !== assistant && item.id === result.id)) {
         assistant.id = result.id
       }
+      assistant.processing = undefined
+      assistant.durationSeconds = result.durationSeconds
       assistant.content = result.content
       assistant.sources = result.sources
       assistant.structured = result.structured
-      assistant.demo = result.demo === true ? true : undefined
       assistant.createdAt = new Date().toISOString()
       if (result.content.trim()) {
         assistant.status = 'complete'
@@ -181,13 +166,20 @@ export const useConversationStore = defineStore('conversation', () => {
     } finally {
       pending.value = false
       if (abortController === controller) abortController = null
-      persist(ownerAtStart)
+
     }
   }
 
   async function sendMessage() {
     const content = draft.value.trim()
-    if (!content || pending.value || loading.value) return { ok: false, conversationId: activeId.value }
+    if (!content || activeBusy.value || loading.value) return { ok: false, conversationId: activeId.value }
+    if (!auth.hasSession) {
+      await auth.restore(true)
+      if (!auth.hasSession) {
+        useToastStore().error(auth.error || 'Chưa kết nối được dịch vụ trò chuyện. Bạn thử lại nhé.')
+        return { ok: false, conversationId: activeId.value }
+      }
+    }
     const ownerAtStart = ownerId.value
     drafts.value[draftKey(activeId.value)] = ''
     let conversation = activeConversation.value
@@ -217,7 +209,7 @@ export const useConversationStore = defineStore('conversation', () => {
     if (!assistant) return { ok: false, conversationId: conversation.id }
     conversation.messagesLoaded = true
     conversation.updatedAt = now
-    persist(ownerAtStart)
+
     const ok = await resolveAssistant(conversation, assistant, content, ownerAtStart)
     if (!ok && ownerId.value === ownerAtStart && !(drafts.value[conversation.id] ?? '').trim()) {
       drafts.value[conversation.id] = content
@@ -245,7 +237,6 @@ export const useConversationStore = defineStore('conversation', () => {
     assistant.errorMessage = undefined
     assistant.sources = undefined
     assistant.structured = undefined
-    assistant.demo = undefined
     assistant.feedback = undefined
     assistant.feedbackSynced = undefined
     await resolveAssistant(located.conversation, assistant, content, ownerId.value)
@@ -253,6 +244,9 @@ export const useConversationStore = defineStore('conversation', () => {
 
   function stop() {
     abortController?.abort()
+    for (const message of activeConversation.value?.messages ?? []) {
+      if (message.status === 'processing') monitors.get(message.id)?.abort()
+    }
   }
 
   async function rate(messageId: string, rating: FeedbackRating) {
@@ -260,8 +254,7 @@ export const useConversationStore = defineStore('conversation', () => {
     if (!located || located.message.role !== 'assistant' || located.message.status !== 'complete') return
     located.message.feedback = rating
     located.message.feedbackSynced = false
-    persist(ownerId.value)
-    if (apiConfig.useMock) return
+
     try {
       await sendFeedback({
         conversation_id: located.conversation.id,
@@ -269,7 +262,7 @@ export const useConversationStore = defineStore('conversation', () => {
         rating,
       })
       located.message.feedbackSynced = true
-      persist(ownerId.value)
+
     } catch {
       located.message.feedbackSynced = false
     }
@@ -281,7 +274,6 @@ export const useConversationStore = defineStore('conversation', () => {
   }
 
   async function hydrate(id: string) {
-    if (apiConfig.historyMode !== 'api') return
     const current = byId(id)
     if (!current || current.messagesLoaded || hydratingIds.value[id]) return
     hydratingIds.value[id] = true
@@ -303,7 +295,13 @@ export const useConversationStore = defineStore('conversation', () => {
       for (const message of full.messages.filter((m) => m.status === 'processing')) {
         if (resumed.has(message.id)) continue
         resumed.add(message.id)
-        void waitForChat(message.id).then(async () => {
+        const monitor = new AbortController()
+        monitors.set(message.id, monitor)
+        void waitForChat(message.id, monitor.signal, (progress) => {
+          if (ownerId.value !== owner) return
+          const target = byId(id)?.messages.find((item) => item.id === message.id)
+          if (target) target.processing = progress.processing
+        }).then(async () => {
           if (ownerId.value !== owner) return
           const refreshed = await getConversation(id)
           const position = conversations.value.findIndex((item) => item.id === id)
@@ -312,10 +310,10 @@ export const useConversationStore = defineStore('conversation', () => {
           if (ownerId.value !== owner) return
           const currentMessage = byId(id)?.messages.find((item) => item.id === message.id)
           if (currentMessage) {
-            currentMessage.status = 'error'
+            currentMessage.status = isApiError(error) && error.code === 'cancelled' ? 'cancelled' : 'error'
             currentMessage.errorMessage = isApiError(error) ? error.message : 'Không tải được câu trả lời.'
           }
-        }).finally(() => resumed.delete(message.id))
+        }).finally(() => { resumed.delete(message.id); monitors.delete(message.id) })
       }
     } catch (error) {
       hydrateErrors.value[id] = isApiError(error) ? error.message : 'Không tải được hội thoại.'
@@ -328,7 +326,7 @@ export const useConversationStore = defineStore('conversation', () => {
     if (pending.value && ready.value && loadedOwner.value === owner) return
     loading.value = true
     loadError.value = ''
-    if (apiConfig.historyMode === 'api' && !auth.isAuthenticated) {
+    if (!auth.hasSession) {
       conversations.value = []
       loadedOwner.value = owner
       ready.value = true
@@ -336,7 +334,7 @@ export const useConversationStore = defineStore('conversation', () => {
       return
     }
     try {
-      const rows = apiConfig.historyMode === 'api' ? await listConversations() : readHistory(owner)
+      const rows = await listConversations()
       if (ownerId.value !== owner) return
       conversations.value = rows
       loadedOwner.value = owner
@@ -376,70 +374,23 @@ export const useConversationStore = defineStore('conversation', () => {
     conversation.title = next
     conversation.titleEdited = true
     conversation.updatedAt = new Date().toISOString()
-    persist(ownerId.value)
-    if (apiConfig.historyMode !== 'api') return
+
     try {
       await renameConversation(id, next)
     } catch (error) {
       conversation.title = previous
-      persist(ownerId.value)
+
       throw error
     }
   }
 
   async function remove(id: string) {
-    if (apiConfig.historyMode === 'api') {
-      try {
-        await deleteConversation(id)
-      } catch (error) {
-        if (!(isApiError(error) && error.status === 404)) throw error
-      }
+    try { await deleteConversation(id) } catch (error) {
+      if (!(isApiError(error) && error.status === 404)) throw error
     }
     conversations.value = conversations.value.filter((item) => item.id !== id)
     if (activeId.value === id) activeId.value = null
     delete drafts.value[id]
-    persist(ownerId.value)
-  }
-
-  async function clearAll() {
-    if (apiConfig.historyMode === 'api') {
-      const ids = conversations.value.map((item) => item.id)
-      for (const id of ids) {
-        try {
-          await deleteConversation(id)
-        } catch (error) {
-          if (!(isApiError(error) && error.status === 404)) throw error
-        }
-        conversations.value = conversations.value.filter((item) => item.id !== id)
-        if (activeId.value === id) activeId.value = null
-      }
-      return
-    }
-    conversations.value = []
-    activeId.value = null
-    drafts.value = {}
-    persist(ownerId.value)
-    historyVersion.value += 1
-  }
-
-  function importGuestHistory() {
-    if (apiConfig.historyMode !== 'local' || ownerId.value === 'guest') return 0
-    const guestItems = readHistory('guest')
-    if (!guestItems.length) return 0
-    const seen = new Set(conversations.value.map((item) => item.id))
-    for (const item of guestItems) {
-      const id = seen.has(item.id) ? createId() : item.id
-      seen.add(id)
-      conversations.value.push({
-        ...item,
-        id,
-        messages: item.messages.map((message) => ({ ...message })),
-      })
-    }
-    writeHistory('guest', [])
-    persist(ownerId.value)
-    historyVersion.value += 1
-    return guestItems.length
   }
 
   function isHydrating(id: string) {
@@ -454,6 +405,7 @@ export const useConversationStore = defineStore('conversation', () => {
     if (previous === undefined || next === previous) return
     ready.value = false
     abortController?.abort()
+    for (const controller of monitors.values()) controller.abort()
     activeId.value = null
     conversations.value = []
     loadError.value = ''
@@ -464,6 +416,7 @@ export const useConversationStore = defineStore('conversation', () => {
     conversations,
     activeId,
     activeConversation,
+    activeBusy,
     draft,
     search,
     pending,
@@ -473,7 +426,6 @@ export const useConversationStore = defineStore('conversation', () => {
     loadedOwner,
     liveStatus,
     groupedConversations,
-    guestImportCount,
     setDraft,
     setSearch,
     sendMessage,
@@ -486,8 +438,6 @@ export const useConversationStore = defineStore('conversation', () => {
     reload,
     rename,
     remove,
-    clearAll,
-    importGuestHistory,
     isHydrating,
     hydrateError,
     byId,

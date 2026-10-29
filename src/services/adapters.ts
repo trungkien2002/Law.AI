@@ -6,14 +6,28 @@ import type {
   LegalStructure,
   MessageStatus,
   SourceReference,
+  ProcessingStatus,
 } from '@/types/chat'
 import { ApiError } from '@/services/apiError'
 import { createId } from '@/utils/id'
 import { isRecord, optionalString } from '@/utils/guard'
 
-const INVALID_AUTH = 'Phản hồi xác thực không đúng định dạng đã cấu hình.'
-const INVALID_CHAT = 'Phản hồi từ máy chủ không đúng định dạng đã cấu hình. Hãy chỉnh adapter trong src/services/adapters.ts cho đúng schema backend.'
-const INVALID_HISTORY = 'Dữ liệu hội thoại không đúng định dạng đã cấu hình.'
+const INVALID_AUTH = 'Chưa xác nhận được phiên trò chuyện. Bạn thử lại nhé.'
+const INVALID_CHAT = 'Chưa đọc được câu trả lời. Bạn hãy thử lại.'
+const INVALID_HISTORY = 'Chưa đọc được lịch sử hội thoại. Bạn hãy tải lại.'
+
+function adaptProcessing(value: unknown): ProcessingStatus | undefined {
+  if (!isRecord(value) || (value.phase !== 'queued' && value.phase !== 'generating')) return undefined
+  return {
+    phase: value.phase,
+    elapsed_seconds: typeof value.elapsed_seconds === 'number' && Number.isFinite(value.elapsed_seconds) ? Math.max(0, value.elapsed_seconds) : 0,
+    queue_position: typeof value.queue_position === 'number' ? Math.max(0, value.queue_position) : undefined,
+    started_at: optionalString(value.started_at),
+  }
+}
+function duration(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
 
 function adaptDate(value: unknown) {
   if (typeof value !== 'string' && typeof value !== 'number') return ''
@@ -95,7 +109,8 @@ export function adaptHistoryMessage(value: unknown): ChatMessage | null {
   const structured = adaptStructured(value.structured)
   if (sources) message.sources = sources
   if (structured) message.structured = structured
-  if (value.demo === true) message.demo = true
+  message.processing = adaptProcessing(value.processing)
+  message.durationSeconds = duration(value.duration_seconds)
   if (typeof value.error_message === 'string') message.errorMessage = value.error_message.slice(0, 300)
   else if (typeof value.errorMessage === 'string') message.errorMessage = value.errorMessage.slice(0, 300)
   if (value.feedback === 'helpful' || value.feedback === 'unhelpful') message.feedback = value.feedback
@@ -117,7 +132,7 @@ export function adaptChatResponse(data: unknown): AdaptedAssistantMessage {
     content,
     sources: adaptSourceList(data.message.sources),
     structured: adaptStructured(data.message.structured),
-    demo: data.message.demo === true,
+    durationSeconds: duration(data.message.duration_seconds),
     conversationId: optionalString(data.conversation_id) ?? optionalString(data.conversationId),
   }
 }

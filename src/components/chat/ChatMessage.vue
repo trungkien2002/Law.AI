@@ -8,7 +8,6 @@ import TypingIndicator from '@/components/chat/TypingIndicator.vue'
 import BrandMark from '@/components/common/BrandMark.vue'
 import ErrorMessage from '@/components/common/ErrorMessage.vue'
 import { DISCLAIMER } from '@/constants/content'
-import { apiConfig } from '@/config/api'
 import { useSpeechSynthesis } from '@/composables/useSpeechSynthesis'
 import { useConversationStore } from '@/stores/conversationStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -16,6 +15,7 @@ import { useToastStore } from '@/stores/toastStore'
 import type { FeedbackRating } from '@/types/chat'
 import type { ChatMessage } from '@/types/chat'
 import { formatTime } from '@/utils/datetime'
+import { formatElapsed } from '@/utils/elapsed'
 import { assistantCopyText, assistantSpeechText } from '@/utils/messageText'
 import { copyText } from '@/utils/text'
 
@@ -34,8 +34,7 @@ const speakingThis = computed(() => speakingId.value === props.message.id && sta
 const feedbackNote = computed(() => {
   if (!props.message.feedback) return ''
   if (props.message.feedbackSynced) return 'Đã gửi đánh giá lên máy chủ.'
-  if (apiConfig.useMock) return 'Đã ghi nhận trên thiết bị này. Chế độ demo không gửi đánh giá lên máy chủ.'
-  return 'Đã ghi nhận trên thiết bị này, chưa đồng bộ lên máy chủ.'
+  return 'Chưa gửi được đánh giá. Bạn có thể bấm lại để thử.'
 })
 
 async function copyMessage() {
@@ -87,7 +86,7 @@ onUnmounted(() => {
     <BrandMark size="sm" />
     <div class="min-w-0 flex-1">
       <div class="rounded-2xl border border-line bg-surface px-4 py-3 soft-shadow">
-        <TypingIndicator v-if="message.status === 'processing'" />
+        <TypingIndicator v-if="message.status === 'processing'" :message="message" />
         <LegalStructure v-else-if="message.content || message.structured" :message="message" />
         <ErrorMessage
           v-if="failed"
@@ -99,7 +98,7 @@ onUnmounted(() => {
         />
         <SourceReferences v-if="message.sources?.length" class="mt-4" :sources="message.sources" />
         <p v-else-if="message.status === 'complete'" class="mt-3 text-xs text-ink-muted">
-          {{ message.demo ? 'Phản hồi demo không kèm nguồn pháp luật.' : 'Phản hồi này không kèm nguồn tham khảo từ máy chủ.' }}
+          Phản hồi này không kèm nguồn tham khảo.
         </p>
       </div>
 
@@ -133,6 +132,7 @@ onUnmounted(() => {
       <p v-if="feedbackNote" class="mt-1 px-2 text-xs text-ink-muted">{{ feedbackNote }}</p>
       <p v-if="speakingThis && notice" class="mt-1 px-2 text-xs text-ink-muted">{{ notice }}</p>
       <p v-if="message.status !== 'processing'" class="mt-2 text-xs leading-5 text-ink-muted">{{ DISCLAIMER }}</p>
+      <p v-if="message.status === 'complete' && message.durationSeconds !== undefined" class="mt-1 text-xs text-ink-muted">Thời gian trả lời: {{ formatElapsed(message.durationSeconds) }}</p>
       <time v-if="formatTime(message.createdAt)" class="mt-1 block text-xs text-ink-muted" :datetime="message.createdAt">{{ formatTime(message.createdAt) }}</time>
     </div>
   </article>

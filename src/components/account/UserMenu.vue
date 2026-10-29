@@ -3,7 +3,6 @@ import { LogOut, Settings, UserRound } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import UserAvatar from '@/components/account/UserAvatar.vue'
-import { apiConfig } from '@/config/api'
 import { useDismissable } from '@/composables/useDismissable'
 import { useAuthStore } from '@/stores/authStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -24,7 +23,7 @@ async function logout() {
   const confirmed = await auth.logout()
   if (confirmed) toast.success('Đã đăng xuất.')
   else toast.error('Đã xóa phiên trên thiết bị này, nhưng máy chủ chưa xác nhận đăng xuất.')
-  await router.push(apiConfig.requireAuth ? '/login' : '/chat')
+  await router.push('/chat')
 }
 </script>
 

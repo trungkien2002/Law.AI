@@ -4,6 +4,13 @@ export type MessageStatus = 'processing' | 'complete' | 'empty' | 'error' | 'tim
 
 export type FeedbackRating = 'helpful' | 'unhelpful'
 
+export interface ProcessingStatus {
+  phase: 'queued' | 'generating'
+  queue_position?: number
+  elapsed_seconds: number
+  started_at?: string
+}
+
 export interface SourceReference {
   title?: string
   documentName?: string
@@ -36,7 +43,8 @@ export interface ChatMessage {
   sources?: SourceReference[]
   structured?: LegalStructure
   errorMessage?: string
-  demo?: boolean
+  processing?: ProcessingStatus
+  durationSeconds?: number
   feedback?: FeedbackRating
   feedbackSynced?: boolean
 }
@@ -62,7 +70,7 @@ export interface AdaptedAssistantMessage {
   content: string
   sources?: SourceReference[]
   structured?: LegalStructure
-  demo?: boolean
+  durationSeconds?: number
   conversationId?: string
 }
 

@@ -20,9 +20,6 @@ const showAnalysis = computed(() => {
 </script>
 
 <template>
-  <div v-if="message.demo" class="mb-3">
-    <span class="inline-flex rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">Phản hồi demo</span>
-  </div>
   <div class="space-y-4">
     <section v-if="structured?.summary" class="rounded-xl bg-brand-soft px-3 py-3">
       <h3 class="text-xs font-semibold uppercase tracking-wide text-brand-text">Tóm tắt</h3>

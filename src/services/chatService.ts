@@ -1,14 +1,12 @@
 import { apiConfig } from '@/config/api'
-import { adaptChatResponse } from '@/services/adapters'
+import { adaptChatResponse, adaptHistoryMessage } from '@/services/adapters'
 import { request } from '@/services/apiClient'
-import { mockSendChat } from '@/services/mock/mockBackend'
 import { ApiError } from '@/services/apiError'
 import { isRecord } from '@/utils/guard'
 import { createId } from '@/utils/id'
-import type { ChatRequest } from '@/types/chat'
+import type { ChatRequest, ChatMessage } from '@/types/chat'
 
-export async function sendChat(payload: ChatRequest, signal?: AbortSignal) {
-  if (apiConfig.useMock) return mockSendChat(payload, signal)
+export async function sendChat(payload: ChatRequest, signal?: AbortSignal, onProgress?: (message: ChatMessage) => void) {
   const data = await request(apiConfig.paths.chat, {
     method: 'POST',
     data: {
@@ -18,7 +16,7 @@ export async function sendChat(payload: ChatRequest, signal?: AbortSignal) {
     },
     signal,
   })
-  return finishOrWait(data, signal)
+  return finishOrWait(data, signal, onProgress)
 }
 
 function pause(signal?: AbortSignal) {
@@ -36,7 +34,7 @@ function pause(signal?: AbortSignal) {
   })
 }
 
-async function finishOrWait(data: unknown, signal?: AbortSignal): Promise<ReturnType<typeof adaptChatResponse>> {
+async function finishOrWait(data: unknown, signal?: AbortSignal, onProgress?: (message: ChatMessage) => void): Promise<ReturnType<typeof adaptChatResponse>> {
   let result = data
   const deadline = Date.now() + 45 * 60 * 1000
   while (isRecord(result) && isRecord(result.message)) {
@@ -45,6 +43,8 @@ async function finishOrWait(data: unknown, signal?: AbortSignal): Promise<Return
       throw new ApiError('server', typeof message.error_message === 'string' ? message.error_message : 'Không xử lý được câu hỏi.')
     }
     if (message.status !== 'processing') return adaptChatResponse(result)
+    const progress = adaptHistoryMessage(message)
+    if (progress) onProgress?.(progress)
     if (typeof message.id !== 'string') throw new ApiError('invalid_response', 'Thiếu mã câu trả lời.')
     if (Date.now() > deadline) throw new ApiError('timeout', 'Đã dừng chờ. Bạn có thể mở lại hội thoại để xem kết quả đã lưu.')
     await pause(signal)
@@ -53,6 +53,6 @@ async function finishOrWait(data: unknown, signal?: AbortSignal): Promise<Return
   throw new ApiError('invalid_response', 'Phản hồi máy chủ không đúng định dạng.')
 }
 
-export async function waitForChat(messageId: string, signal?: AbortSignal) {
-  return finishOrWait(await request(`${apiConfig.paths.chat}/${encodeURIComponent(messageId)}`, { signal }), signal)
+export async function waitForChat(messageId: string, signal?: AbortSignal, onProgress?: (message: ChatMessage) => void) {
+  return finishOrWait(await request(`${apiConfig.paths.chat}/${encodeURIComponent(messageId)}`, { signal }), signal, onProgress)
 }
