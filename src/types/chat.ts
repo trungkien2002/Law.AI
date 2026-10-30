@@ -45,6 +45,7 @@ export interface ChatMessage {
   errorMessage?: string
   processing?: ProcessingStatus
   durationSeconds?: number
+  answerScope?: string
   feedback?: FeedbackRating
   feedbackSynced?: boolean
 }
@@ -71,6 +72,7 @@ export interface AdaptedAssistantMessage {
   sources?: SourceReference[]
   structured?: LegalStructure
   durationSeconds?: number
+  answerScope?: string
   conversationId?: string
 }
 

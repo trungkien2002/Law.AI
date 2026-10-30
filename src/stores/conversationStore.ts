@@ -130,6 +130,7 @@ export const useConversationStore = defineStore('conversation', () => {
       }
       assistant.processing = undefined
       assistant.durationSeconds = result.durationSeconds
+      assistant.answerScope = result.answerScope
       assistant.content = result.content
       assistant.sources = result.sources
       assistant.structured = result.structured

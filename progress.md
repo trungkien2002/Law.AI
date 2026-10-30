@@ -2,6 +2,8 @@
 
 ## Trạng thái hiện tại
 
+- 30/10/2026: model-first-v3 đang phục vụ: mở phản hồi ngoài luật, model chọn nguồn cho luật, giữ nhãn chuyên luật lao động/5278/5lượt. Đã kiểm luồng; chất lượng áp dụng luật còn giới hạn (xem cuối).
+
 - 30/10/2026: đã khôi phục backend/RAG/Ollama và tunnel mới, cập nhật Vercel; sửa thông báo không tìm thấy giả khi lỗi kết nối. Web/API đã kiểm,376tin cũ nguyênhash.
 
 - 30/10/2026: đã rà66lượt mới vàfeedback50câu, xácnhận lỗirouter/template/fallback/checklist vànhãnfeedback; chỉbáocáo,chưasửa. Xem bản ghi cuối.
@@ -148,3 +150,16 @@ User chỉ yêu cầu sửa nhận diện/fallback, chọn nguồn và trích d�
 - SửaChatView: chỉ kết luận missing khi phiên/danh sách khônglỗi; xử lýauth.error/loadError trước và cóThửlại, tiêu đề“Chưa tải được hội thoại”. npmrunbuild/typecheckđạt. Không đổi nghiệp vụmodel hoặc các lỗi luật đanghoãn.
 - Xác minh quaAPIpublic: health200,RAGready,guest+history200; QA recovery30/10 gửiXin chào complete và reload2messages.376tin cótrước nguyênhash. Trìnhduyệt tabchatreload thấywelcome+ônhập, khôngcònlỗi. Screenshot/bằngchứng output/verification/outage-20261030/giữriêng.
 - Máy vàcácdịchvụcầnđangchạy; chưaautostartWindows hoặcđổiQuickTunnelthànhtunnelcốđịnh.
+
+
+## 30/10/2026 — Rà ca mới seq379–386 (chỉ chẩn đoán)
+
+Cuộc chat alo alo có4lượt: chào đúng; hỏi cho tiền/hát bị trả mẫu thiếu nguồn thay vì nhận diện giao tiếp/ngoài phạm vi. Ca cuối hỏi điều chuyển45ngày nhưng route disciplinary_procedure -> verified_rule_lookup, model_called=false, prior_user_facts=[], chỉ122BLLD/70NĐ145. Không phải bằng chứng model suy sai/cache trong ca này. Đối chiếu PDFBLLD chính thức: trọng tâmĐiều29/28; thiếu phân tích thông báo1ngày so với tối thiểu3ngày làm việc, giới hạn60ngày làm việc cộng dồn/năm, căn cứ nhu cầuSXKD/nội quy, công việc/phạm viđịađiểm. Không tự kết luận sai chỉ vì không có văn bản (Điều29 không bắt buộc mọi thông báo bằng văn bản; vượt60ngày cần đồng ý bằng văn bản). Không sửa code/dịch vụ hoặc đáp án lịch sử.
+
+
+## 30/10/2026 — Áp dụng model-first và mở rộng phản hồi
+
+- User đổi phạmvi: phản hồi ngoài luật, đểmodelhiểutìnhhuống thaykeyword/mẫu; sauđóchốtgiữnhãn/giaodiệnChuyênluậtlaođộng nhưcũ. Đãtriểnkhai model-first-v3 quaentrypoint/bridge/config/launcher, giữ5278/5lượt/DB.
+- General gọi model bằng hội thoại tự nhiên, legalmodelchọnnguồn+trảlời; oldscope/templates/calculator không còn là tuyếntrảlờimặcđịnh. KiểmID/điều/sốhiệu/link còn; nguồnthiếuđượcgiảithíchkháiquátcógiớihạn. ThửplannerJSON/lờinhắckhôngđạtgiữriêng, chưalênweb.
+- 8kiểm kỹthuậthẹpđạt, build/typecheckđạt; 3QApublic tiền/bàihát/nguyênvănđiềuchuyển complete/model_calledtrue/reload6tin.386tin cũ nguyênhash.Production dpl_4m37hu9jM2kLGKnFxnqCKhUeMGXV READY. Sourcecode/runtimecodehash khớp.
+- Giớihạn đãnóirõ: điều chuyển vềđúng29nhưngvẫnbỏmấu chốt1ngày/3ngàylàmviệc; chưađúngđủtoànvụ. Khôngtuyênbốaccuracytăng/đủmọiluật, chưatrain/pairedbenchmark/tải5lượt mới. Báocáomodeloutputs/model_first_20261030/report.md; QAevidenceởLaw.AI/output/verification/model-first-20261030/khôngđẩyGitHub.

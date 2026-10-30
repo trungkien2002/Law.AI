@@ -111,6 +111,7 @@ export function adaptHistoryMessage(value: unknown): ChatMessage | null {
   if (structured) message.structured = structured
   message.processing = adaptProcessing(value.processing)
   message.durationSeconds = duration(value.duration_seconds)
+  if (isRecord(value.quality)) message.answerScope = optionalString(value.quality.nic_answer_scope)
   if (typeof value.error_message === 'string') message.errorMessage = value.error_message.slice(0, 300)
   else if (typeof value.errorMessage === 'string') message.errorMessage = value.errorMessage.slice(0, 300)
   if (value.feedback === 'helpful' || value.feedback === 'unhelpful') message.feedback = value.feedback
@@ -133,6 +134,7 @@ export function adaptChatResponse(data: unknown): AdaptedAssistantMessage {
     sources: adaptSourceList(data.message.sources),
     structured: adaptStructured(data.message.structured),
     durationSeconds: duration(data.message.duration_seconds),
+    answerScope: isRecord(data.message.quality) ? optionalString(data.message.quality.nic_answer_scope) : undefined,
     conversationId: optionalString(data.conversation_id) ?? optionalString(data.conversationId),
   }
 }

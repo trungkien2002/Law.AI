@@ -11,7 +11,7 @@
 - Frontend Vue/Vite ở Vercel; `/api` rewrite sang HTTPS tunnel; backend FastAPI trên máy người dùng cổng loopback 8000; gọi bridge RAG hiện có 11435; bridge gọi Ollama 11434. Không mở model/bridge trực tiếp ra Internet.
 - Frontend chỉ có API thật `/api`, tự khởi tạo phiên khách nếu chưa đăng nhập; không còn cờ bật demo/local-history/cookie mode, code mock/Google local fallback hay ô nhập/ghi đè API. Tài khoản email vẫn tùy chọn để đồng bộ nhiều thiết bị. Chỉ biến VITE_API_BASE_URL do người vận hành cấu hình, người dùng không thiết lập API.
 - Hợp đồng async: POST chat với request_id → 202/assistant processing → GET chat/:id. 5worker, tối đa30lượt chưa xong gồm5running+25queued, mỗi tài khoản tối đa một công việc đang xử lý; việc chạy tiếp khi trình duyệt dừng chờ/đóng trang. Khởi động lại backend tiếp tục FIFO các lượt processing có request_id trên cùng bản ghi; legacy không request_id chuyển lỗi có thể thử lại.
-- Runtime hiện là intent-document-scoped-v2 (xem mục sau); giữ model5278, không chèn lời dẫn kỹ thuật vào đáp án. Metadata kiểm tra hẹp vẫn được lưu. Smoke kết nối không chứng minh đúng pháp lý.
+- Runtime hiện là model-first-v3 (30/10/2026; xem quyết định mới ở cuối); giữ model5278, không chèn lời dẫn kỹ thuật vào đáp án. Metadata kiểm tra hẹp vẫn được lưu. Smoke kết nối không chứng minh đúng pháp lý.
 
 ## Dữ liệu và tài khoản
 
@@ -105,3 +105,15 @@ Feedback chưa phải gold labels: header19/50,4.78không khớp23đạt/26chưa
 Backend8000/RAG11435/Ollama11434 từng tắt, tunnel cũ throughout-produce-expression-middle không phân giải được từVercel (502DNS_HOSTNAME_NOT_FOUND). Đã khởi động lại bằng scripts/Start-Team-Test.ps1; endpoint hiện tại gaps-gcc-neon-towns.trycloudflare.com, vercel.json đã cập nhật và production READY. ChatView chỉ hiển thị không tìm thấy khi có phiên và tải danh sách thành công; lỗi phiên/loadError hiển thị “Chưa tải được hội thoại” cùngThửlại. Không xóa token hoặc DB để chữa lỗi mạng.
 
 Xác minh: build/typecheck đạt; publichealth200/rag_readytrue, guest/history200; QA chào được trả lời và tải lại2tin;376tin cũ nguyênhash. Đãreload tabtrìnhduyệt thấy màn hình hỏi đáp. Nguồn bằngchứng riêng output/verification/outage-20261030/. Kiến trúc vẫn cần máy/backend/tunnel hoạt động; QuickTunnel đổiURL sau khi tạo mới cần chạy lại launcher cập nhậtVercel. Chưa cấu hình tựkhởiđộngWindows hoặc chuyển hạ tầng thường trực.
+
+
+### Ca điều chuyển tạm thời đã đối chiếu30/10
+
+seq385–386 xác nhận câu cuối về điều chuyển bị chi tiết sa thải/hợp đồng kéo sang mẫu họp kỷ luật, không gọi model. Căn cứ cầnĐiều29 vàđối chiếuđịađiểmĐiều28; phân biệt3ngày làmviệc báo trước,60ngày làmviệc cộngdồn/năm, đồngývănbản khi vượt60 và hìnhthức thôngbáo thôngthường khôngtựáp yêu cầu giấy. Chỉ kết luận vi phạm nghĩa vụ báo trước từ dữ kiện1ngày; chưa đủ dữ kiện kết luận toàn bộ lýdo/nộiquy/địađiểm. Ca còn mở, chưa sửa.
+
+
+## Quyết định mới: model-first, giữ thương hiệu luật lao động (30/10/2026)
+
+User cho phép phản hồi nhiều chủ đề ngoài luật; không chặn bằng keyword hoặc xuất mẫu thay phân tích. Đồng thời user yêu cầu giữ nhãn Chuyên luật lao động và giao diện luật như cũ. Runtime mặc định hiện model-first-v3 (thay v2): model phân biệt CHAT/LEGAL; general hội thoại tự nhiên; legal tìm ứng viên, model chọn nguồn và sinh đáp án, không dùng nhánh canned/calculator/rule_lookup cũ để thay câu trả lời. Trọng số5278 và5lượt giữ nguyên. Thiếu nguồn cho phép giải thích khái quát có nhãn chưa đối chiếu, không tự gắn luật/URL giả. Frontend answerScope phân biệt để không gắn cảnh báo nguồn pháp lý lên giao tiếp thường.
+
+8kiểm kỹ thuật hẹp và3public đạt luồng/kết nối,386tin cũ nguyênhash; không phải xác nhận mọi đáp án đúng. Ca điều chuyển hiện dẫn29đúng chủđề nhưng vẫn bỏ điểm1ngày báo trước, chưa được coi đúng hoàn toàn. Model nhận câu không có trongtrain không đồng nghĩa suy luận pháp lý luôn đúng. Chưa train/đổi model, chưa pairedbenchmark hoặc reruntải5lượt. Chi tiết model outputs/model_first_20261030/report.md.

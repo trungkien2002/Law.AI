@@ -97,7 +97,7 @@ onUnmounted(() => {
           @retry="conversation.retry(message.id)"
         />
         <SourceReferences v-if="message.sources?.length" class="mt-4" :sources="message.sources" />
-        <p v-else-if="message.status === 'complete'" class="mt-3 text-xs text-ink-muted">
+        <p v-else-if="message.status === 'complete' && message.answerScope !== 'model_first_general'" class="mt-3 text-xs text-ink-muted">
           Phản hồi này không kèm nguồn tham khảo.
         </p>
       </div>
@@ -131,7 +131,7 @@ onUnmounted(() => {
       </div>
       <p v-if="feedbackNote" class="mt-1 px-2 text-xs text-ink-muted">{{ feedbackNote }}</p>
       <p v-if="speakingThis && notice" class="mt-1 px-2 text-xs text-ink-muted">{{ notice }}</p>
-      <p v-if="message.status !== 'processing'" class="mt-2 text-xs leading-5 text-ink-muted">{{ DISCLAIMER }}</p>
+      <p v-if="message.status !== 'processing' && message.answerScope !== 'model_first_general'" class="mt-2 text-xs leading-5 text-ink-muted">{{ DISCLAIMER }}</p>
       <p v-if="message.status === 'complete' && message.durationSeconds !== undefined" class="mt-1 text-xs text-ink-muted">Thời gian trả lời: {{ formatElapsed(message.durationSeconds) }}</p>
       <time v-if="formatTime(message.createdAt)" class="mt-1 block text-xs text-ink-muted" :datetime="message.createdAt">{{ formatTime(message.createdAt) }}</time>
     </div>
