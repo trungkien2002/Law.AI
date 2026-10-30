@@ -31,7 +31,9 @@ const routeId = computed(() => {
   return typeof value === 'string' && value ? value : null
 })
 
-const missing = computed(() => Boolean(routeId.value && conversation.ready && !conversation.loading && !conversation.byId(routeId.value)))
+const connectionError = computed(() => (!auth.hasSession ? auth.error : '') || conversation.loadError)
+// A failed session/history request does not establish that a conversation is missing.
+const missing = computed(() => Boolean(routeId.value && auth.hasSession && !connectionError.value && conversation.ready && !conversation.loading && !conversation.byId(routeId.value)))
 const hydrating = computed(() => routeId.value ? conversation.isHydrating(routeId.value) : false)
 const hydrateError = computed(() => routeId.value ? conversation.hydrateError(routeId.value) : '')
 const showWelcome = computed(() => !conversation.activeConversation || conversation.activeConversation.messages.length === 0)
@@ -53,9 +55,9 @@ watch(() => conversation.activeId, (id) => {
   void router.replace(id ? `/chat/${encodeURIComponent(id)}` : '/chat')
 })
 
-watch([() => conversation.activeConversation?.title, missing], () => {
+watch([() => conversation.activeConversation?.title, missing, connectionError], () => {
   if (route.name !== 'chat') return
-  ui.setPageTitle(missing.value ? 'Không tìm thấy hội thoại' : conversation.activeConversation?.title || 'Cuộc trò chuyện mới')
+  ui.setPageTitle(connectionError.value ? 'Chưa tải được hội thoại' : missing.value ? 'Không tìm thấy hội thoại' : conversation.activeConversation?.title || 'Cuộc trò chuyện mới')
 }, { immediate: true })
 
 function applySuggestion(prompt: string) {
@@ -73,8 +75,8 @@ function submit() {
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <div class="sr-only" aria-live="polite">{{ conversation.liveStatus }}</div>
-    <div v-if="!auth.hasSession && auth.error" class="grid flex-1 place-items-center px-4">
-      <ErrorMessage :message="auth.error" retryable @retry="reconnect" />
+    <div v-if="connectionError" class="grid flex-1 place-items-center px-4">
+      <ErrorMessage :message="connectionError" retryable @retry="reconnect" />
     </div>
     <div v-else-if="missing" class="grid flex-1 place-items-center px-4 text-center">
       <div>

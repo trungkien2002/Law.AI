@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://throughout-produce-expression-middle.trycloudflare.com/api/:path*"
+      "destination": "https://gaps-gcc-neon-towns.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",

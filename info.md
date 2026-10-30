@@ -73,3 +73,35 @@
 ##5người đồng thời hiện tại
 - max_concurrent5/max_pending30bao gồm running+waiting; mỗi principal1pending. Bridge CapacityGate5, tokenizer/log khóa hẹp; Ollama5slots, context8192mỗi slot, FlashAttention/KVq8_0/max_loaded1. Trọng số5278khôngđổi. Start-Team-Test dùng launcherOllama-NoTray/cấu hình đã xác minh để giữ5luồng qua lần khởi động sau.
 -19backendtests và3bridgetests đạt; public5guest/5câu model thực cùng lúc, slots0–4,-np5/-c40960. Warm2,6–4,1giây;peak8866MiB/12227MiB; người6queued;92tin cũ khớp hash. Không khẳng địnhmọicâu đủ/đúng luật:1câu lương tháng needs_review, control riêngcũngvậy. Evidenceoutput/verification/parallel5-live.json; modelprojectoutputs/parallel5_20261029/report.md.
+
+
+## Quy tắc trợ cấp đang phục vụ (29/10/2026)
+
+Source pack có Điều 8 NĐ145 (ngoài 55/57/70/80), tổng22 mục. Nhánh employment_allowance trả lời theo nguồn đã kiểm, model_called=false cho phép tra/tính này; giữ nguồn Điều34/46/47/8 theo nội dung thực sự viện dẫn. Phân biệt điều kiện đủ12 tháng làm thường xuyên, thời gian tính sau khấu trừ, mức sàn mất việc2 tháng, thôi việc1/2 tháng/năm, làm tròn và tiền lương bình quân6 tháng liền kề. Không tự xác nhận đủ điều kiện vụ việc hoặc đồng nhất BHTN với trợ cấp mất việc. Câu hỏi độc lập không tự kế thừa dữ kiện chỉ vì bắt đầu bằng “Tôi làm”; câu tiếp ưu tiên dữ kiện mới. Đã xác minh qua API public; không thay model/trọng số, không sửa đáp án lịch sử, vẫn5 lượt song song. Chỉ bao phủ nguồn và nhánh đã triển khai.
+
+
+### Giới hạn đã xác nhận từ feedback 22:19–22:21 ngày29/10
+Router còn thiếu nghỉ việc riêng, thai sản BHXH của chồng, nội quy và hợp đồng người cao tuổi: bị unknown trước khi gọi model. An toàn giàn giáo bị định tuyến kỷ luật. Lọc nguồn sau validate có thể làm nguồn rỗng mà cờ citation_check vẫn true; cờ này không bảo đảm có trích dẫn thực sự. Các lỗi đang mở, mới chẩn đoán, chưa sửa trong lượt feedback này.
+
+
+## Runtime sau sửa phần1–2–3 (29/10/2026)
+
+Đã thay trạng thái chẩn đoán trước: router có nhánh nghỉ việc riêng/nội quy/lao động cao tuổi/BHXH thai sản/an toàn, fallback lexical có ngưỡng và lọc hiệu lực trên kho đã kiểm; không có nguồn thì báo giới hạn nguồn. Nguồn bổ sung6điều tại domain_reviewed_provisions.json (BHXH50/53/58/59/140 bản hợp nhất19/2026; ATVSLD6 hợp nhất14/2024), ngoài22mục pack cũ. Điều53 phiên bản này từ01/07/2026; câu hỏi ngày trước hoặc luậtBHXH2014 chưa có nguồn lịch sử thì không áp thay. Nguồn theo nhóm riêng, tránh từ kỷ luật hút câu an toàn sang122. Không tuyên bố đủ toàn bộ luậtBHXH/an toàn.
+
+Citations hợp lệ giữ dù prose không viết số điều; kiểm links cuối, đối chiếu số hiệu QH/NĐ và đưa document_number vào prompt. citation_check không true cho chào/unknown không nguồn. Đã nạp phục vụ web, giữ5lượt. Theo yêu cầu user: hoãn phần4 kiểm đủ từngvế và phần5 bộkiểmthử mở rộng. Lượt smoke cuối nguồn đúng nhưng nội dung vẫn chưa đủ vế lương/kỷluật; không coi việc sửa nguồn là bảo đảm đủ nội dung. Báo cáo model: outputs/routing_fix_20261029/report.md.
+
+
+## Log mới và feedback đã đối chiếu (30/10/2026)
+
+Chỉ rà/báo cáo, chưa sửa tiếp hoặc triển khai phần4–5. Snapshot seq215–346 gồm66lượt/7hội thoại khôngQA (23:10:55 ngày29/10–00:13:49 ngày30/10 giờVN); 50/50prompt workbook tìm thấy. 66complete,39model-checkpass/19application-route/8needs_review; không đồng nghĩa66đáp án đúng. Source cuối không có ca citation_check=true màrỗng trong snapshot, nhưng link đúng vẫn có thể sai ý nghĩa.
+
+Nguyên nhân xác nhận: template hardcode chọn quá rộng (không bằng chứng cache); chuỗi hop/phat vi/tinh bắt nhầm hợp đồng/xử phạt vi phạm/được tính từ; không tách bên chấm dứt35 với36; STOP/NOISE xóa cụm pháp lý khiến20/204có nguồn vẫn bị chặn; fallback mới thiên đoạn dài, chọnND145:D8cho non-compete/tai nạn; checklist nhánh chặn câu đúng ởĐiều97nhưng không đủ phát hiện suy sai khoản/ngoại lệ. NhánhBHXH chỉthai sản, chưa nạpĐiều2phạm vithamgia. Có “45/QH14” lọt kiểm sốhiệu và nic_fallback_used=false dù route=retrieval_fallback.
+
+Feedback chưa phải gold labels: header19/50,4.78không khớp23đạt/26chưađạt/1mộtphần vàTB5.40 từ50dòng; bảngMD27mãkhôngphải31. TEST12botviện128đúng (benchmark129sai); TEST14/17/47đạt vẫn có lỗi; TEST13cần nhánh200/210; mốcBHXH/văn bản chế tài cần xét hiệu lực. Không train theo nhãn này hoặc giảmguardrail đại trà khi chưa rà. Báo cáo gốc model outputs/latest_chat_review_20261030/bao-cao.md, doi-chieu-feedback.md. Tệp feedback gốc nguyênhash, khôngchỉnh.
+
+
+## Khôi phục sự cố kết nối30/10/2026
+
+Backend8000/RAG11435/Ollama11434 từng tắt, tunnel cũ throughout-produce-expression-middle không phân giải được từVercel (502DNS_HOSTNAME_NOT_FOUND). Đã khởi động lại bằng scripts/Start-Team-Test.ps1; endpoint hiện tại gaps-gcc-neon-towns.trycloudflare.com, vercel.json đã cập nhật và production READY. ChatView chỉ hiển thị không tìm thấy khi có phiên và tải danh sách thành công; lỗi phiên/loadError hiển thị “Chưa tải được hội thoại” cùngThửlại. Không xóa token hoặc DB để chữa lỗi mạng.
+
+Xác minh: build/typecheck đạt; publichealth200/rag_readytrue, guest/history200; QA chào được trả lời và tải lại2tin;376tin cũ nguyênhash. Đãreload tabtrìnhduyệt thấy màn hình hỏi đáp. Nguồn bằngchứng riêng output/verification/outage-20261030/. Kiến trúc vẫn cần máy/backend/tunnel hoạt động; QuickTunnel đổiURL sau khi tạo mới cần chạy lại launcher cập nhậtVercel. Chưa cấu hình tựkhởiđộngWindows hoặc chuyển hạ tầng thường trực.

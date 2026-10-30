@@ -2,6 +2,14 @@
 
 ## Trạng thái hiện tại
 
+- 30/10/2026: đã khôi phục backend/RAG/Ollama và tunnel mới, cập nhật Vercel; sửa thông báo không tìm thấy giả khi lỗi kết nối. Web/API đã kiểm,376tin cũ nguyênhash.
+
+- 30/10/2026: đã rà66lượt mới vàfeedback50câu, xácnhận lỗirouter/template/fallback/checklist vànhãnfeedback; chỉbáocáo,chưasửa. Xem bản ghi cuối.
+
+- 29/10/2026: đã nạp sửa phần1–2–3 (router/nguồn/citation), giữ5lượt; phần4–5 hoãn theo user. Xem bản ghi cuối.
+
+- 29/10/2026: đã sửa nguồn Điều 8 NĐ145 và nhánh trợ cấp, tách dữ kiện câu mới; 17+19 kiểm thử và 5 ca public đạt; giữ 5 lượt song song. Xem mục sửa trợ cấp ở cuối.
+
 -29/10/2026: đã kích hoạt5lượt model đồng thời ởbackend/bridge/Ollama; kiểm thực5guest,92tin cũ nguyênhash;19backend+3bridge tests đạt. Một ca nội dung vẫnneeds_review, đã phân biệt với kết quả vận hành.
 
 - 29/10/2026: runtimev2 đã chạy trên bridge/backend,18APItests+build đạt;19unit/6compatibility và24ca/16variants có bằng chứng. Public5lượt đạt,68tin cũ giữ nguyên. Sổ lỗi đã cập nhật kết quả và giới hạn; mã đã push và frontend production READY, đã kiểm asset chứa lời tham khảo mới.
@@ -97,3 +105,46 @@
 - Backup20261029-142159.sqlite3, dừng lúc0pending. Ollama5parallel,KVq8_0/FlashAttention/context8192/max_loaded1; bridge/backend reload. Runner-np5/-c40960vàslot0–4,bridgepeakactive5được quan sát.
 -19backendtests đạt (5inflight,người6queued,idempotency/owner isolation/lỗi vẫn nhảworker) và3gate/HTTP/JSONLtests đạt. Public tải đầu cold5câu complete12–14giây;assertchất lượng gây scriptdừng vì1ca needs_review, khôngphảilỗiHTTP. Lầnwarm2,6–4,1giây,peak8866MiB,6phiênmỗi2tin và92tin trướcsửa khớp hash.
 - Câu lương tháng thiếu bảng kê bịneeds_review; gửi riêng2,9giây vẫn cùngkếtquả. Giữ cổng vàraw, không nới để đếm5/5đúng luật. Evidenceoutput/verification/parallel5-live.json vàparallel5-single-control.json; modelprojectoutputs/parallel5_20261029/report.md có cấu hình vàgiới hạn đo.
+
+
+##29/10/2026 — Ca thiếuĐiều8NĐ145
+- Giải thích ảnh21:33: modelkhôngđượcgọi vìpackND145thiếuĐiều8vàroutergomtrợcấpmấtviệcvàotermination; strictdocguardtrảthiếunguồn. Khoản2Điều8nguồnCôngbáođãđốichiếuchomức02thánglươngtheođiềukiệnhưởng. Cập nhật sổlỗiE02/E07; không sửa code/nguồn/dịch vụ trong lượt chỉ hỏi nguyên nhân.
+
+
+## 29/10/2026 — Sửa nguồn và xử lý trợ cấp mất việc/thôi việc
+
+- Đã bổ sung nguyên văn Điều 8 Nghị định 145/2020/NĐ-CP vào source pack đã kiểm (22 mục), liên kết PDF chính thức trang 8; không thay trọng số model.
+- Thêm nhánh employment_allowance và allowance_rule_lookup: phân biệt điều kiện làm thường xuyên từ đủ 12 tháng với thời gian tính trợ cấp sau khấu trừ; mức sàn mất việc 02 tháng chỉ áp dụng khi đủ điều kiện, thôi việc không có sàn này. Tính số tháng lương và làm tròn theo dữ kiện; nêu thiếu dữ kiện thay vì tự kết luận.
+- Sửa nhận diện số nghị định để không nhầm số Bộ luật/ngày tháng; không thay nghị định được yêu cầu bằng văn bản khác. Sửa câu hỏi độc lập cùng chủ đề và ưu tiên mốc thời gian mới trong câu hỏi tiếp, tránh lẫn 15 tháng với 11 tháng.
+- Kiểm thử: 17 ca trợ cấp + 19 hồi quy đạt. Đã nạp bridge thực tế; 5 ca qua API Vercel trong cùng hội thoại đạt (15/<24; căn cứ 06 tháng lương; 11 tháng; so sánh hai trợ cấp; 36 tháng tính = 3 tháng lương). Giữ 5 lượt song song. 148 tin nhắn trước kiểm tra cuối nguyên hash, kể cả QA thất bại trước khi sửa; không chỉnh lịch sử cũ.
+- Bằng chứng riêng tại Law.AI/output/verification/allowance-public-20261029.json và verify-allowance.py. Ca QA so sánh ban đầu dừng vì phép kiểm chờ chuỗi 0,5 trong khi đáp án đúng dùng 1/2; đã sửa phép kiểm, không sửa đáp án để khớp kiểm thử.
+- Phạm vi: sửa các nhánh trợ cấp này, không chứng nhận toàn bộ nội dung luật. Lỗi câu trả lương hàng tháng needs_review đã ghi trước vẫn cần xử lý riêng. Hội thoại QA không được tính là feedback thành viên.
+
+
+## 29/10/2026 — Feedback 5 ảnh lúc 22:19–22:21: chẩn đoán, chưa sửa
+
+- Đối chiếu trực tiếp SQLite: câu nghỉ việc riêng, BHXH nam có vợ sinh mổ, nội quy lao động, hợp đồng người cao tuổi đều nic_route=unknown, nic_model_called=false, sources=[]; câu hỏi rõ nhưng bị trả mẫu yêu cầu làm rõ. Router request_scope/case_context hiện thiếu các chủ đề này, không phải lỗi người hỏi thiếu thông tin.
+- Câu giàn giáo có model_called=true nhưng route=discipline; nguồn công bố rỗng, citation_check=true. Code legal_runtime_v2.answer lọc citation sau validate theo số điều xuất hiện trong văn bản và required_citations; có thể xóa hết ids nhưng không kiểm lại trạng thái đạt. Cờ này không chứng minh đúng luật/có nguồn. Nhánh an toàn lao động chưa được tách đúng.
+- Kết luận: vá nhánh trợ cấp trước chỉ giải quyết phạm vi hẹp; còn thiếu bao phủ chủ đề, định tuyến đa ý và bảo toàn nguồn sau xử lý. Đề xuất ưu tiên router tổng quát có retrieval fallback, nguồn an toàn/BHXH đúng hiệu lực, kiểm bao phủ từng vế và bất biến đáp án pháp lý đạt phải còn nguồn sau lọc; thêm ca diễn đạt khác và chuyển chủ đề. Chưa thay code/dịch vụ hoặc nội dung lịch sử trong lượt chẩn đoán này.
+
+
+## 29/10/2026 — Đã áp dụng sửa phần1–2–3, hoãn4–5
+
+User chỉ yêu cầu sửa nhận diện/fallback, chọn nguồn và trích dẫn. Đã thêm5nhóm, fallback có ngưỡng/hiệu lực,6điềuBHXH/an toàn từPDFchínhthức, bảo toàn citation/kiểm sốhiệu vàlinkcuối. Nạp lại bridge+backend khi hếtpending, giữ5lượt/model5278/lịch sử. Kiểm cơ bản cúpháp/prepare/citationidentity đạt; smoke qua Vercel cuối đúng nhánh occupational_safety và nguồn ATVSLD6; hashcodeđangnạpkhớp. Lượt smoke đầu sốluật45/2015 sai được giữ trong QA, đã thêm check và sửa payloadmetadata trước lượtcuối. Chưa triển khai phần4/5; đápáncuối chưađủvếlương/kỷluật, không kếtluận độbao phủnộidungđãđạt. Bằngchứng outputs/routing_fix_20261029 ởmodelproject. Khôngtrain/đổiVRAM/frontend/Vercel.
+
+
+## 30/10/2026 — Rà66lượt mới và gộp feedback50câu
+
+- Hoàn tất chẩn đoán chỉđọc SQLite/log; chụp132tinseq215–346/7hội thoại khôngQA, đốichiếu50/50prompt workbook. DBmốcchụp62hội thoại346tin (cảQA/cũ), khôngsuy sốthànhviên.66đápáncomplete nhưng8needs_review,39model-checkpass/19direct không chứng minh đúngpháplý.
+- Xácnhận các lỗi template/routing/chủthể, fallbackfalsepositive/negative doSTOPtiếngrời vàscorethiênđoạndài, checklistkhôngsátyêu cầu, suy sai điều/khoản, thiếu nguồnBHXH/chếtài vàmetadatafallback. Khôngcó chứngcứcachechoTEST40/41/46; prior=[]/model_called=false. Hashsourceđangnạpkhớpcodeđãđọc,5lượtgiữnguyên.
+- Đọc workbook quaZIP/XML vìstylefillTypekhôngtươngthíchreader; giữgốchaiinputnguyênhash. Header19/50/4.78khôngkhớpdòng23/26/1/TB5.40; benchmark/nhãn12/14/17/28/47 vàcácmốcluậtcầnchỉnhtrướclàmchuẩn. Chưa chấmlạiaccuracyđộclậptoànbộ.
+- Đãlưubáocáo vàbảng50ca: modelprojectoutputs/latest_chat_review_20261030/bao-cao.md, doi-chieu-feedback.md; evidencegiữriêngkhôngGitHub. Khôngsửacode/dịchvụ/DB, khônginference/train/testmới; phần4–5vẫnhoãn. Bướctiếplàsửarouter/template/truyxuấttheođúngmụcđích, chờuserchốt.
+
+
+## 30/10/2026 — Sửa lỗi web báo máy chủ sự cố/không tìm thấy hội thoại
+
+- Nguyên nhân quan sát: không có listener8000/11435/11434; Vercel/api/health502DNS_HOSTNAME_NOT_FOUND tạiQuickTunnel cũ. Không suy đoán chắc máy reboot hoặc lịch sử bị xóa.
+- ChạyStart-Team-Test khôi phục model5278,5lượt/backend/tunnel; chuyển rewrite sang gaps-gcc-neon-towns.trycloudflare.com. Production cuối dpl_H8VYDgpyNxiYavcT1K4JTRh4pfY6 READY.
+- SửaChatView: chỉ kết luận missing khi phiên/danh sách khônglỗi; xử lýauth.error/loadError trước và cóThửlại, tiêu đề“Chưa tải được hội thoại”. npmrunbuild/typecheckđạt. Không đổi nghiệp vụmodel hoặc các lỗi luật đanghoãn.
+- Xác minh quaAPIpublic: health200,RAGready,guest+history200; QA recovery30/10 gửiXin chào complete và reload2messages.376tin cótrước nguyênhash. Trìnhduyệt tabchatreload thấywelcome+ônhập, khôngcònlỗi. Screenshot/bằngchứng output/verification/outage-20261030/giữriêng.
+- Máy vàcácdịchvụcầnđangchạy; chưaautostartWindows hoặcđổiQuickTunnelthànhtunnelcốđịnh.
