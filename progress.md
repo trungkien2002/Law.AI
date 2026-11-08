@@ -2,6 +2,12 @@
 
 ## Trạng thái hiện tại
 
+- 08/11/2026: đang đồng bộ model/runtime và backend lên GitHub;20kiểm thử backend đạt, frontend build đạt; trọng số5278 không đổi.
+
+- 30/10/2026: đã nạp sửa phản hồi mới nhất trên4B5278;8lượt QA public,478tin cũ giữ nguyên; xem bản ghi cuối.
+
+- 30/10/2026: đã sửa tách câu độc lập/câu tiếp nối; kiểm lại chuỗi luật→viết văn→rút gọn quaAPI,396tin cũ nguyênhash. Giữ5278/5lượt/giao diện luật.
+
 - 30/10/2026: model-first-v3 đang phục vụ: mở phản hồi ngoài luật, model chọn nguồn cho luật, giữ nhãn chuyên luật lao động/5278/5lượt. Đã kiểm luồng; chất lượng áp dụng luật còn giới hạn (xem cuối).
 
 - 30/10/2026: đã khôi phục backend/RAG/Ollama và tunnel mới, cập nhật Vercel; sửa thông báo không tìm thấy giả khi lỗi kết nối. Web/API đã kiểm,376tin cũ nguyênhash.
@@ -163,3 +169,40 @@ Cuộc chat alo alo có4lượt: chào đúng; hỏi cho tiền/hát bị trả 
 - General gọi model bằng hội thoại tự nhiên, legalmodelchọnnguồn+trảlời; oldscope/templates/calculator không còn là tuyếntrảlờimặcđịnh. KiểmID/điều/sốhiệu/link còn; nguồnthiếuđượcgiảithíchkháiquátcógiớihạn. ThửplannerJSON/lờinhắckhôngđạtgiữriêng, chưalênweb.
 - 8kiểm kỹthuậthẹpđạt, build/typecheckđạt; 3QApublic tiền/bàihát/nguyênvănđiềuchuyển complete/model_calledtrue/reload6tin.386tin cũ nguyênhash.Production dpl_4m37hu9jM2kLGKnFxnqCKhUeMGXV READY. Sourcecode/runtimecodehash khớp.
 - Giớihạn đãnóirõ: điều chuyển vềđúng29nhưngvẫnbỏmấu chốt1ngày/3ngàylàmviệc; chưađúngđủtoànvụ. Khôngtuyênbốaccuracytăng/đủmọiluật, chưatrain/pairedbenchmark/tải5lượt mới. Báocáomodeloutputs/model_first_20261030/report.md; QAevidenceởLaw.AI/output/verification/model-first-20261030/khôngđẩyGitHub.
+
+
+## 30/10/2026 — Phát hiện lỗi chuyển từ câu luật sang giao tiếp (chưa sửa)
+
+- Lượt16:40:53 giờVN, seq395 hỏi “bạn có thể viết văn không”, seq396 trả Điều154 và tình huống điều chuyển cũ. Log model-first-v3: planner LEGAL; selector {ids:[BLLD:154],use_history:true}; prior_user_facts chứa nguyên vụ điều chuyển trước; model_called=true. Đây là lỗi phân loại và chọn kế thừa trong luồng mới, khác lỗi canned-template trước đó.
+- Code đưa các lời user trước vào bước phân loại ngay từ đầu, làm ngữ cảnh luật cũ chi phối câu giao tiếp độc lập; sau đó model chọn nguồn không liên quan. Kiểm nguồn chỉ xác nhận ID/link/điều có trong ngữ cảnh được cấp, chưa kiểm nguồn có hỗ trợ yêu cầu hiện tại. Đáp án bị ghép cả luật người nước ngoài và câu chuyện cũ.
+- Ba ca public trước chạy giao tiếp -> sáng tác -> luật, chưa bao phủ chiều luật -> giao tiếp. Kết quả trước không chứng minh tách chủ đề ổn định. Không quy lỗi chỉ cho fine-tune; có lỗi điều phối đã xác nhận và model đã chọn sai.
+- Đề xuất: xác định mục đích câu hiện tại độc lập trước; chỉ lấy lịch sử khi xác định đây là câu tiếp nối; kiểm độ liên quan nguồn. Lượt này chỉ chẩn đoán, không sửa code/dịch vụ hoặc lịch sử.
+
+
+## 30/10/2026 — Đã sửa lẫn ngữ cảnh khi đổi chủ đề
+
+- Tách phân loại câu hiện tại khỏi lịch sử; thêm nhánh FOLLOWUP để chỉ lấy ngữ cảnh khi thực sự cần. General độc lập không gửi lịch sử vụ luật vào prompt; selector không thể tự đảo quyết định không kế thừa.
+-11kiểm kỹ thuật đạt. Thử model thật với lịch sử seq393–394: hỏi viết văn và viết mùa thu đều general/không kế thừa.4lượt cùngQA quaVercel luật→hỏi viết văn→viết mùa thu→rút gọn2câu complete; hai câu mới uses_history=false, câu rút gọntrue và giữ văn trước. Reload8tin;396tin cũ nguyênhash. Đã nạp dịch vụ, codehashkhớp, giữ5lượt/5278/nhãnChuyênluậtlaođộng.
+- Không sửa chất lượng áp dụng luật của câu điều chuyển, không train/fullbenchmark hoặc frontend. Đáp án sai cũ giữ nguyên để truy vết. Báo cáo model outputs/topic_switch_fix_20261030/report.md; QAweboutput/verification/topic-switch-20261030/giữriêng.
+
+
+## 30/10/2026 — Rà câu phân biệt ngày làm việc cộng dồn/ngày lịch (seq417–418)
+
+- Chỉ chẩn đoán. Log nhận đầy đủ câu hỏi, LEGAL, focus giữ cả yêu cầu phân biệt và ý nghĩa quyền lợi; uses_history=false/prior=[], nguồn đúngBLLD29đủ1784ký tự. Generationprompt1095token/output320, done_reason=stop; không có bằng chứng rơi mất lịch sử, cắt token hoặc timeout ở ca này.
+- Đáp án nhắc lại Điều29 và các nghĩa vụ phụ, không thực hiện so sánh hai cách đếm/nguyên tắc cộng các đợt, không có ví dụ giải thích. Đây là lỗi bám yêu cầu/sinh phân tích, khác lỗi đổi chủ đề vừa sửa.
+- Model trả answered_requests bằng cách chép nguyên prompt dù nội dung chưa giải quyết đủ; checker chỉ xét nguồn/điều/số hiệu/hoàn tất, không kiểm thực chất các yêu cầu nên vẫn source_linked_not_certified. Chưa đủ bằng chứng tách tác động prompt với trọng số hoặc kết luận fine-tune làm giảm năng lực; cần đối chứng base/fine cùng prompt và nguồn để xác định. Chưa sửa code hoặc train.
+
+
+## 30/10/2026 — sửa trả lời, giữ model4B
+Backend phân biệt lỗi kiểm tra nội dung/nguồn (422) với quá tải; đã nạp lại. Model web vẫn nic-luat-lao-dong-5278:latest, không chuyển9B. Đối chứng9B đã dừng. 20 kiểm backend đạt;5phiên khách public hoàn tất/lưu chat trong9,94–12,28giây;446tin cũ nguyênhash. Không phải5/5 đúng luật: ca mở rộng437/439 vẫn sai áp dụng, cần sửa chất lượng4B tiếp. Chi tiết ../NIC Finetune AI/outputs/three_browser_fix_20261030/report.md; không khẳng định triệt để.
+
+
+## 30/10/2026 — áp dụng sửa phản hồi mới nhất
+Runtime bên dự án model đã nạp sửa chữ rời/chuyển ngữ cảnh, đáp án chỉ nhắc lại, cặp văn bản–điều và marker. Với ca chấm dứt rõ giả thiết, model4B sinh từng quyền lợi và kiểm đủ theo khoản1Điều41.25kiểm kỹ thuật runtime;8lượt QA public gồm3đồng thời hoàn tất/lưu lịch sử,478tin cũ nguyênhash. Giữ4B5278 và giao diện chuyên luật lao động; không đổi model/trọng số. Không đồng nghĩa mọi câu luật được chứng nhận đúng. Xem ../NIC Finetune AI/outputs/response_contract_fix_20261030/report.md.
+
+## 2026-11-08 — Đồng bộ model/backend lên GitHub
+
+- Kiểm cấu hình thực, hashGGUF local và digest3asset GitHub khớp; model5278 vẫn4B/Q8_0. Model đã có trên model-AI-law/v1.0.0.
+- Cập nhật snapshot RAG từ nguồn hiện tại:20module phụ thuộc, thêm response_contracts/bridge/capacity; không sửa runtime gốc. Bổ sung hướng dẫn kết nối repo model và Law.AI. Đồng bộ sửa phân loại lỗi422/429 và20test backend.
+- Kiểm tra:20/20pytest đạt (1cảnh báo deprecationStarlette), TypeScript/Vite build đạt; gói Python riêng nạp bridge/ChatService và23hashfile, capacity5. Chưa chạy lại inferenceGPU hoặc triển khaiVercel.
+- Chờ hoàn tất push/kiểm remote và tạo release runtimev1.0.1; bằng chứng ở NIC Finetune AI/outputs/github_sync_20261108 (đường dẫn tương đối từ F:/NIC).

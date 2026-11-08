@@ -117,3 +117,25 @@ seq385–386 xác nhận câu cuối về điều chuyển bị chi tiết sa th
 User cho phép phản hồi nhiều chủ đề ngoài luật; không chặn bằng keyword hoặc xuất mẫu thay phân tích. Đồng thời user yêu cầu giữ nhãn Chuyên luật lao động và giao diện luật như cũ. Runtime mặc định hiện model-first-v3 (thay v2): model phân biệt CHAT/LEGAL; general hội thoại tự nhiên; legal tìm ứng viên, model chọn nguồn và sinh đáp án, không dùng nhánh canned/calculator/rule_lookup cũ để thay câu trả lời. Trọng số5278 và5lượt giữ nguyên. Thiếu nguồn cho phép giải thích khái quát có nhãn chưa đối chiếu, không tự gắn luật/URL giả. Frontend answerScope phân biệt để không gắn cảnh báo nguồn pháp lý lên giao tiếp thường.
 
 8kiểm kỹ thuật hẹp và3public đạt luồng/kết nối,386tin cũ nguyênhash; không phải xác nhận mọi đáp án đúng. Ca điều chuyển hiện dẫn29đúng chủđề nhưng vẫn bỏ điểm1ngày báo trước, chưa được coi đúng hoàn toàn. Model nhận câu không có trongtrain không đồng nghĩa suy luận pháp lý luôn đúng. Chưa train/đổi model, chưa pairedbenchmark hoặc reruntải5lượt. Chi tiết model outputs/model_first_20261030/report.md.
+
+
+Lỗi chuyển chủ đề seq395–396 phát hiện16:40 ngày30/10 đã được sửa: classifier chỉ nhận câu hiện tại; chỉ FOLLOWUP mới lấy lịch sử. Câu độc lập không gửi lịch sử vào model trả lời, bộ chọn nguồn không được tự bật kế thừa.11kiểm kỹ thuật và chuỗi4lượt public luật→hỏi viết văn→viết văn→rút gọn đạt;396tin cũ nguyênhash. Không khẳng định đúng mọi nội dung pháp lý hoặc mọi cách chuyển chủ đề. Bằng chứng model outputs/topic_switch_fix_20261030/report.md.
+
+
+Ca seq417–418 ngày30/10 cho thấy lỗi còn ở thực hiện yêu cầu phân biệt/giải thích: nhận đủ câu và nguồn29, không dùng lịch sử/cắt token, nhưng chỉ tóm tắt luật. answered_requests chép prompt không chứng minh đủ nội dung; kiểm ID/link chưa đánh giá tuân thủ tác vụ. Chưa xác định nguyên nhân do prompt hay suy giảm sau fine-tune vì chưa có đối chứng cùng điều kiện.
+
+
+## 30/10/2026 — sửa trả lời, giữ model4B
+Backend phân biệt lỗi kiểm tra nội dung/nguồn (422) với quá tải; đã nạp lại. Model web vẫn nic-luat-lao-dong-5278:latest, không chuyển9B. Đối chứng9B đã dừng. 20 kiểm backend đạt;5phiên khách public hoàn tất/lưu chat trong9,94–12,28giây;446tin cũ nguyênhash. Không phải5/5 đúng luật: ca mở rộng437/439 vẫn sai áp dụng, cần sửa chất lượng4B tiếp. Chi tiết ../NIC Finetune AI/outputs/three_browser_fix_20261030/report.md; không khẳng định triệt để.
+
+
+## 30/10/2026 — áp dụng sửa phản hồi mới nhất
+Runtime bên dự án model đã nạp sửa chữ rời/chuyển ngữ cảnh, đáp án chỉ nhắc lại, cặp văn bản–điều và marker. Với ca chấm dứt rõ giả thiết, model4B sinh từng quyền lợi và kiểm đủ theo khoản1Điều41.25kiểm kỹ thuật runtime;8lượt QA public gồm3đồng thời hoàn tất/lưu lịch sử,478tin cũ nguyênhash. Giữ4B5278 và giao diện chuyên luật lao động; không đổi model/trọng số. Không đồng nghĩa mọi câu luật được chứng nhận đúng. Xem ../NIC Finetune AI/outputs/response_contract_fix_20261030/report.md.
+
+## Đồng bộ GitHub — 08/11/2026
+
+- Người dùng yêu cầu kiểm tra model/backend mới nhất và đưa lên GitHub. Duy trì model-AI-law công khai, Law.AI riêng tư; không thay quyền truy cập.
+- Cấu hình nguồn và backend vẫn chọn nic-luat-lao-dong-5278:latest (Qwen3-4B-Instruct-2507 fine-tune), Q8_0, context8192. Trọng số4.280.403.360byte, SHA25628198f43d38a50f7c122ca53fef60e209c765b9a3d606fdadc77fbff42ff643b khớp bản release v1.0.0; không train/đổi9B.
+- Kiến trúc Vue/Vite → FastAPI/SQLite8000 → RAG bridge11435 → Ollama11434. Gói GitHub model cập nhật runtime cuối30/10, response_contracts, bridge/capacity và cấu hình phục vụ; BACKEND_INTEGRATION.md hướng dẫn hai clone, alias model và chạy thủ công. Launcher gốc vẫn cần bố cục NIC đầy đủ.
+- Dữ liệu người dùng, database, log, credentials và trọng số không đưa vào Git source; GGUF tiếp tục phân phối bằng3asset v1.0.0 đã xác minh digest. V1.0.1 là cập nhật mã RAG/tài liệu, không phải model mới huấn luyện.
+- Các dịch vụ8000/11435/11434 đều không truy cập được tại thời điểm rà; upload GitHub không xác nhận web online hoặc deploy lạiVercel.

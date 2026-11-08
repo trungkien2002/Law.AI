@@ -35,8 +35,10 @@ class RagClient:
                 r.raise_for_status()
                 result = r.json()
         except httpx.HTTPStatusError as error:
+            if error.response.status_code == 422:
+                raise ModelUnavailable('AI chưa tạo được câu trả lời đạt kiểm tra nội dung và nguồn. Câu hỏi đã được lưu; bạn có thể thử lại.') from None
             if error.response.status_code == 429:
-                raise ModelUnavailable('Model đang được sử dụng ở cửa sổ khác. Bạn thử lại khi lượt đó hoàn tất.') from None
+                raise ModelUnavailable('Các lượt xử lý AI đang đầy. Câu hỏi đã được lưu; bạn có thể thử lại sau.') from None
             raise ModelUnavailable('Dịch vụ AI chưa xử lý được câu hỏi. Câu hỏi vẫn được lưu.') from None
         except (httpx.HTTPError, ValueError):
             raise ModelUnavailable('Mất kết nối hoặc hết thời gian chờ dịch vụ AI. Câu hỏi vẫn được lưu.') from None

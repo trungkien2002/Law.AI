@@ -56,3 +56,11 @@ def test_document_identity_and_tool_provenance_are_preserved(monkeypatch):
     assert metadata['sources'][0]['document_number'] == '145/2020/NĐ-CP'
     assert metadata['model'] is None
     assert metadata['quality']['nic_model_called'] is False
+
+
+def test_generation_validation_failure_is_not_reported_as_capacity(monkeypatch):
+    original = httpx.Client
+    monkeypatch.setattr(RagClient, 'health', lambda self: True)
+    monkeypatch.setattr('backend.rag_client.httpx.Client', lambda **kw: original(transport=httpx.MockTransport(lambda request: httpx.Response(422, json={'code':'answer_validation_failed'}))))
+    with pytest.raises(ModelUnavailable, match='kiểm tra nội dung và nguồn'):
+        RagClient(Settings()).answer('Câu hỏi', [])

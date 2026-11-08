@@ -97,3 +97,9 @@ Kiểm nguồn/provenance backend18tests và build đạt. Modelproject có19uni
 Start-Team-Test.cmd gọi launcherOllama của modelproject với-NoTray; configs/ollama_serving.json áp dụng trong process:5parallel, context8192/slot, KVcacheq8_0, FlashAttention, tối đa1model nạp cùng lúc. Không đổi trọng số5278. Nếu serverđang chạy nhưng chưa xác minh cấu hình, launcher yêu cầu Reconfigure khiidle thay vì tựdừng.
 
 Backend19tests vàbridge3tests đạt. Public5modelrequests đồng thời (5guest riêng): warm2,6–4,1giây,peak8866MiB,runner-np5/-c40960vàslot0–4; người6queued.92tin trước sửa khớp hash. Có1câu needs_review vì thiếu bảng kê; control gửi riêngcũngneeds_review, không gọiđó là lỗiHTTP. Evidenceoutput/verification/parallel5-live.json vàparallel5-single-control.json. Thời gian/VRAM là mẫu đo, không bảo đảm mọi độ dài câu hỏi hoặc mạng đều giống.
+
+## Tái tạo từ bản GitHub — 08/11/2026
+
+Model và RAG hiện được phát hành tại https://github.com/trungkien2002/model-AI-law . Làm theo BACKEND_INTEGRATION.md trong repo model để tải đúng GGUF5278, nạp alias nic-luat-lao-dong-5278 và chạy bridge11435, sau đó chạy Setup-Backend/Start-Backend tại repo này. Backend kiểm đúng tên model, không tự fallback. Launcher Start-Team-Test dành cho bố cục NIC gốc, không phải quy trình cài hai bản clone độc lập.
+
+Luồng: Vue/Vite → FastAPI/SQLite8000 → RAG11435 → Ollama11434. Trọng số 4.280.403.360 byte; SHA256 `28198f43d38a50f7c122ca53fef60e209c765b9a3d606fdadc77fbff42ff643b`. Các bản sửa thông báo lỗi chất lượng422/quá tải429 đã đồng bộ. Database, session, .env thật và log không đưa lên GitHub. Upload mã nguồn không đồng nghĩa dịch vụ GPU đã online hoặc Vercel đã được triển khai lại.
