@@ -139,3 +139,5 @@ Runtime bên dự án model đã nạp sửa chữ rời/chuyển ngữ cảnh, 
 - Kiến trúc Vue/Vite → FastAPI/SQLite8000 → RAG bridge11435 → Ollama11434. Gói GitHub model cập nhật runtime cuối30/10, response_contracts, bridge/capacity và cấu hình phục vụ; BACKEND_INTEGRATION.md hướng dẫn hai clone, alias model và chạy thủ công. Launcher gốc vẫn cần bố cục NIC đầy đủ.
 - Dữ liệu người dùng, database, log, credentials và trọng số không đưa vào Git source; GGUF tiếp tục phân phối bằng3asset v1.0.0 đã xác minh digest. V1.0.1 là cập nhật mã RAG/tài liệu, không phải model mới huấn luyện.
 - Các dịch vụ8000/11435/11434 đều không truy cập được tại thời điểm rà; upload GitHub không xác nhận web online hoặc deploy lạiVercel.
+
+- Kết quả phát hành08/11: https://github.com/trungkien2002/model-AI-law/releases/tag/v1.0.1 (prerelease runtime/source). Backend đã push main0886f8f; model main993e8db, SHA remote xác minh.

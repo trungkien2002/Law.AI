@@ -2,7 +2,7 @@
 
 ## Trạng thái hiện tại
 
-- 08/11/2026: đang đồng bộ model/runtime và backend lên GitHub;20kiểm thử backend đạt, frontend build đạt; trọng số5278 không đổi.
+- 08/11/2026: đã push model/runtime993e8db và backend0886f8f; release model-AI-law/v1.0.1;20kiểm thử backend và frontend build đạt; trọng số5278 không đổi.
 
 - 30/10/2026: đã nạp sửa phản hồi mới nhất trên4B5278;8lượt QA public,478tin cũ giữ nguyên; xem bản ghi cuối.
 
@@ -205,4 +205,6 @@ Runtime bên dự án model đã nạp sửa chữ rời/chuyển ngữ cảnh, 
 - Kiểm cấu hình thực, hashGGUF local và digest3asset GitHub khớp; model5278 vẫn4B/Q8_0. Model đã có trên model-AI-law/v1.0.0.
 - Cập nhật snapshot RAG từ nguồn hiện tại:20module phụ thuộc, thêm response_contracts/bridge/capacity; không sửa runtime gốc. Bổ sung hướng dẫn kết nối repo model và Law.AI. Đồng bộ sửa phân loại lỗi422/429 và20test backend.
 - Kiểm tra:20/20pytest đạt (1cảnh báo deprecationStarlette), TypeScript/Vite build đạt; gói Python riêng nạp bridge/ChatService và23hashfile, capacity5. Chưa chạy lại inferenceGPU hoặc triển khaiVercel.
-- Chờ hoàn tất push/kiểm remote và tạo release runtimev1.0.1; bằng chứng ở NIC Finetune AI/outputs/github_sync_20261108 (đường dẫn tương đối từ F:/NIC).
+- Đã push và đối chiếu SHA remote: model-AI-law993e8db8d8cfb70219ae8b95e5ad3c177bf10f1c; Law.AI0886f8fa086d88bce66435e6666788b362082b7a. Đã tạo prerelease https://github.com/trungkien2002/model-AI-law/releases/tag/v1.0.1, dùng lại trọng sốv1.0.0. Bằng chứng ở F:/NIC/NIC Finetune AI/outputs/github_sync_20261108.
+- Quét149tệp Git tracked ở hai repo không thấy các mẫu credential được kiểm hoặc đường dẫn runtime/database/trọng số bị cấm; đây là kiểm tra có giới hạn, không phải audit toàn diện. Không chạy launcher public/tunnel hoặc lệnh deployVercel; Git push có thể kích hoạt build tự động của dịch vụ đã liên kết.
+- Bước tiếp nếu cần vận hành: khởi động Ollama/RAG/backend và xác minh health/inference với dịch vụ thực. Máy hiện tắt dịch vụ nên upload thành công không đồng nghĩa backend đang online.
